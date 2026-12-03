@@ -77,7 +77,7 @@ public class SecurityConfig {
                 .authenticationProvider(authenticationProvider())
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.OPTIONS, "/api/**").permitAll()
-                        .requestMatchers("/api/auth/login", "/api/auth/register").permitAll()
+                        .requestMatchers("/api/auth/login", "/api/auth/register", "/api/public/**").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/brands/**", "/api/categories/**", "/api/products/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.PUT, "/api/brands/**", "/api/categories/**", "/api/products/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.DELETE, "/api/**").hasRole("ADMIN")
@@ -113,7 +113,7 @@ public class SecurityConfig {
         http
                 .authenticationProvider(authenticationProvider())
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/login", "/register", "/css/**", "/js/**", "/images/**", "/error", "/403").permitAll()
+                        .requestMatchers("/login", "/register", "/shop", "/shop/**", "/css/**", "/js/**", "/images/**", "/error", "/403").permitAll()
                         .requestMatchers("/brands/new", "/brands/save", "/brands/*/edit", "/brands/*/delete").hasRole("ADMIN")
                         .requestMatchers("/categories/new", "/categories/save", "/categories/*/edit", "/categories/*/delete").hasRole("ADMIN")
                         .requestMatchers("/products/new", "/products/save", "/products/*/edit", "/products/*/delete").hasRole("ADMIN")
