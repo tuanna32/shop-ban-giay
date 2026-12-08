@@ -262,13 +262,26 @@ const ShopApp = (() => {
             selectedVariant = null;
             const p = currentDetail;
 
-            document.getElementById("modalProdImg").src = safeImg(p.imageUrl);
-            document.getElementById("modalProdBrand").textContent = p.brandName;
-            document.getElementById("modalProdCat").textContent = p.categoryName;
-            document.getElementById("modalProdName").textContent = p.name;
-            document.getElementById("modalProdSku").textContent = `SKU: ${p.sku}`;
-            document.getElementById("modalProdDesc").textContent = p.description || "Sản phẩm sneaker chính hãng phân phối bởi Sneaker Hub.";
-            document.getElementById("modalProdQty").value = 1;
+            const imgEl = document.getElementById("modalProdImg") || document.getElementById("modalProductImg");
+            if (imgEl) imgEl.src = safeImg(p.imageUrl);
+
+            const brandEl = document.getElementById("modalProdBrand");
+            if (brandEl) brandEl.textContent = p.brandName || "";
+
+            const catEl = document.getElementById("modalProdCat");
+            if (catEl) catEl.textContent = p.categoryName || "";
+
+            const nameEl = document.getElementById("modalProdName");
+            if (nameEl) nameEl.textContent = p.name || "";
+
+            const skuEl = document.getElementById("modalProdSku");
+            if (skuEl) skuEl.textContent = `SKU: ${p.sku || ""}`;
+
+            const descEl = document.getElementById("modalProdDesc");
+            if (descEl) descEl.textContent = p.description || "Sản phẩm sneaker chính hãng phân phối bởi Sneaker Hub.";
+
+            const qtyEl = document.getElementById("modalProdQty");
+            if (qtyEl) qtyEl.value = 1;
 
             const variants = p.variants || [];
             const firstAvailable = variants.find(v => (v.stockQuantity || 0) > 0);
@@ -276,7 +289,8 @@ const ShopApp = (() => {
 
             renderVariantOptions(variants);
             updateSelectedVariantDisplay();
-            bootstrap.Modal.getOrCreateInstance(document.getElementById("productDetailModal")).show();
+            const modalEl = document.getElementById("productDetailModal");
+            if (modalEl) bootstrap.Modal.getOrCreateInstance(modalEl).show();
         } catch (err) {
             showToast(err.message, "danger");
         }
@@ -284,6 +298,7 @@ const ShopApp = (() => {
 
     function renderVariantOptions(variants) {
         const box = document.getElementById("modalVariantsList");
+        if (!box) return;
         if (!variants.length) {
             box.innerHTML = `<div class="text-muted small">Sản phẩm hiện chưa có biến thể nào.</div>`;
             return;
@@ -316,22 +331,24 @@ const ShopApp = (() => {
         const qtyInput = document.getElementById("modalProdQty");
 
         if (!selectedVariant) {
-            priceEl.textContent = formatVnd(currentDetail?.minPrice);
-            stockEl.textContent = "Hết hàng";
-            addBtn.disabled = true;
+            if (priceEl) priceEl.textContent = formatVnd(currentDetail?.minPrice);
+            if (stockEl) stockEl.textContent = "Hết hàng";
+            if (addBtn) addBtn.disabled = true;
             return;
         }
-        priceEl.textContent = formatVnd(selectedVariant.price);
-        stockEl.textContent = `Còn ${selectedVariant.stockQuantity} đôi trong kho`;
-        qtyInput.max = selectedVariant.stockQuantity;
-        if (Number(qtyInput.value) > selectedVariant.stockQuantity) qtyInput.value = selectedVariant.stockQuantity;
-        addBtn.disabled = selectedVariant.stockQuantity <= 0;
+        if (priceEl) priceEl.textContent = formatVnd(selectedVariant.price);
+        if (stockEl) stockEl.textContent = `Còn ${selectedVariant.stockQuantity} đôi trong kho`;
+        if (qtyInput) {
+            qtyInput.max = selectedVariant.stockQuantity;
+            if (Number(qtyInput.value) > selectedVariant.stockQuantity) qtyInput.value = selectedVariant.stockQuantity;
+        }
+        if (addBtn) addBtn.disabled = selectedVariant.stockQuantity <= 0;
     }
 
     function addToCartFromModal() {
         if (!requireLogin("Vui lòng đăng nhập tài khoản để thêm sản phẩm vào giỏ hàng!")) return;
         if (!currentDetail || !selectedVariant) return;
-        const qty = Math.max(1, Number(document.getElementById("modalProdQty").value || 1));
+        const qty = Math.max(1, Number(document.getElementById("modalProdQty")?.value || 1));
         const existing = cart.find(x => x.variantId === selectedVariant.id);
         const newQty = (existing ? existing.quantity : 0) + qty;
 
@@ -362,7 +379,8 @@ const ShopApp = (() => {
     function openCart() {
         if (!requireLogin("Vui lòng đăng nhập tài khoản để xem giỏ hàng và mua sắm!")) return;
         renderCartDrawer();
-        bootstrap.Offcanvas.getOrCreateInstance(document.getElementById("cartOffcanvas")).show();
+        const offEl = document.getElementById("cartOffcanvas");
+        if (offEl) bootstrap.Offcanvas.getOrCreateInstance(offEl).show();
     }
 
     function renderCartDrawer() {
@@ -444,7 +462,8 @@ const ShopApp = (() => {
         const totalEl = document.getElementById("checkoutTotalAmount");
         if (totalEl) totalEl.textContent = formatVnd(totalCartAmount());
 
-        bootstrap.Modal.getOrCreateInstance(document.getElementById("checkoutModal")).show();
+        const chkModal = document.getElementById("checkoutModal");
+        if (chkModal) bootstrap.Modal.getOrCreateInstance(chkModal).show();
     }
 
     async function submitCheckout(event) {
