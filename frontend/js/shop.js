@@ -33,7 +33,7 @@ const ShopApp = (() => {
         return "data:image/svg+xml;utf8," + encodeURIComponent(
             `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300" viewBox="0 0 400 300">
                 <rect width="400" height="300" fill="#e2e8f0"/>
-                <text x="50%" y="52%" dominant-baseline="middle" text-anchor="middle" fill="#64748b" font-size="22" font-family="sans-serif" font-weight="bold">SNEAKER HUB</text>
+                <text x="50%" y="52%" dominant-baseline="middle" text-anchor="middle" fill="#64748b" font-size="22" font-family="sans-serif" font-weight="bold">SHOESTORE</text>
             </svg>`
         );
     }
@@ -233,7 +233,7 @@ const ShopApp = (() => {
             document.getElementById("modalProdCat").textContent = p.categoryName;
             document.getElementById("modalProdName").textContent = p.name;
             document.getElementById("modalProdSku").textContent = `SKU: ${p.sku}`;
-            document.getElementById("modalProdDesc").textContent = p.description || "Sản phẩm sneaker chính hãng phân phối bởi Sneaker Hub.";
+            document.getElementById("modalProdDesc").textContent = p.description || "Sản phẩm giày chính hãng phân phối bởi ShoeStore.";
             document.getElementById("modalProdQty").value = 1;
 
             const variants = p.variants || [];

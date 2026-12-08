@@ -17,10 +17,13 @@
 <nav th:fragment="navbar" class="navbar navbar-expand-lg navbar-dark bg-dark sticky-top shadow-sm">
     <div class="container-fluid">
         <a class="navbar-brand d-flex align-items-center gap-2" th:href="@{/dashboard}">
-            <i class="bi bi-bag-check-fill text-warning"></i>
-            <span>ShoeStore Manager</span>
+            <span class="badge bg-danger fw-bold px-2 py-1">SS</span>
+            <span class="fw-bold">SHOESTORE <span class="text-warning fw-semibold small">Manager</span></span>
         </a>
         <div class="d-flex align-items-center gap-3 text-white">
+            <a th:href="@{/shop}" href="/shop" class="btn btn-outline-warning btn-sm fw-semibold">
+                <i class="bi bi-shop me-1"></i>Trang Khách Hàng
+            </a>
             <span class="small d-none d-md-inline">
                 <i class="bi bi-person-circle me-1"></i>
                 <strong sec:authentication="name">user</strong>
