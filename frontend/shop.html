@@ -10,10 +10,91 @@
 </head>
 <body>
 
-<!-- Toast Container -->
 <div class="toast-container position-fixed top-0 end-0 p-3" id="shopToastContainer" style="z-index: 2000;"></div>
 
-<!-- ==================== NAVBAR ==================== -->
+<!-- ==================== SHOP USER AUTH GATE (Standalone Mode) ==================== -->
+<div id="shopAuthGate" class="d-none min-vh-100 d-flex align-items-center justify-content-center p-3"
+     style="background: linear-gradient(135deg, #0b1324 0%, #172338 55%, #8f141e 100%);">
+    <div class="card border-0 shadow-lg rounded-4" style="max-width: 440px; width: 100%;">
+        <div class="card-body p-4 p-md-5">
+            <div class="text-center mb-4">
+                <div class="d-inline-flex align-items-center gap-2 mb-2">
+                    <span class="sh-logo-badge fs-6 px-2 py-1">SS</span>
+                    <span class="fw-bold fs-4 text-dark">SHOESTORE</span>
+                </div>
+                <p class="text-muted small mb-0">Vui lòng đăng nhập tài khoản người dùng để vào Cửa hàng</p>
+            </div>
+
+            <ul class="nav nav-pills nav-fill mb-4 bg-light p-1 rounded-3">
+                <li class="nav-item">
+                    <button type="button" id="shopTabLogin" class="nav-link active fw-semibold" onclick="ShopApp.toggleAuthMode('login')">
+                        <i class="bi bi-box-arrow-in-right me-1"></i>Đăng nhập
+                    </button>
+                </li>
+                <li class="nav-item">
+                    <button type="button" id="shopTabRegister" class="nav-link fw-semibold" onclick="ShopApp.toggleAuthMode('register')">
+                        <i class="bi bi-person-plus me-1"></i>Đăng ký User
+                    </button>
+                </li>
+            </ul>
+
+            <form id="shopLoginForm" onsubmit="ShopApp.handleLogin(event)">
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Tên đăng nhập</label>
+                    <input type="text" id="shopLoginUser" class="form-control" placeholder="user" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Mật khẩu</label>
+                    <input type="password" id="shopLoginPass" class="form-control" placeholder="••••••" required>
+                </div>
+                <button type="submit" id="shopLoginBtn" class="btn btn-danger w-100 py-2 fw-bold">
+                    <i class="bi bi-bag-heart me-1"></i>Đăng nhập vào Shop
+                </button>
+                <div class="mt-3 pt-3 border-top text-center">
+                    <div class="small text-muted mb-2">Tài khoản Khách hàng mẫu:</div>
+                    <button type="button" class="btn btn-outline-danger btn-sm w-100 fw-semibold" onclick="ShopApp.fillUserDemo()">
+                        <i class="bi bi-person-check me-1"></i>Điền nhanh USER (user / 123456)
+                    </button>
+                </div>
+            </form>
+
+            <form id="shopRegisterForm" class="d-none" onsubmit="ShopApp.handleRegisterUser(event)">
+                <div class="mb-2">
+                    <label class="form-label small fw-semibold">Tên đăng nhập *</label>
+                    <input type="text" id="shopRegUser" class="form-control" required minlength="3" placeholder="vd: khach01">
+                </div>
+                <div class="mb-2">
+                    <label class="form-label small fw-semibold">Họ và tên *</label>
+                    <input type="text" id="shopRegName" class="form-control" required placeholder="Nguyễn Văn A">
+                </div>
+                <div class="mb-2">
+                    <label class="form-label small fw-semibold">Email *</label>
+                    <input type="email" id="shopRegEmail" class="form-control" required placeholder="khach01@shoestore.vn">
+                </div>
+                <div class="mb-2">
+                    <label class="form-label small fw-semibold">Số điện thoại</label>
+                    <input type="text" id="shopRegPhone" class="form-control" placeholder="0901234567">
+                </div>
+                <div class="row g-2 mb-3">
+                    <div class="col-6">
+                        <label class="form-label small fw-semibold">Mật khẩu *</label>
+                        <input type="password" id="shopRegPass" class="form-control" required minlength="6">
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label small fw-semibold">Xác nhận *</label>
+                        <input type="password" id="shopRegConfirm" class="form-control" required minlength="6">
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-dark w-100 py-2 fw-bold">
+                    <i class="bi bi-person-check me-1"></i>Tạo tài khoản Khách hàng
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- ==================== SHOP MAIN CONTENT ==================== -->
+<div id="shopMainApp">
 <nav class="navbar navbar-expand-lg sh-navbar sticky-top">
     <div class="container">
         <a class="navbar-brand d-flex align-items-center gap-2 me-4" href="#top">
@@ -36,15 +117,19 @@
                     <i class="bi bi-bag me-1"></i>Giỏ hàng
                     <span class="cart-badge-dot" id="navCartCount">0</span>
                 </button>
-                <a href="index.html" id="navAdminBtn" class="btn-admin-nav">
-                    <i class="bi bi-speedometer2 me-1"></i>Trang Admin
-                </a>
+                <span class="text-white small d-none d-md-inline px-2">
+                    <i class="bi bi-person-circle text-warning me-1"></i>
+                    <strong id="shopUserNameLabel">user</strong>
+                    <span class="badge bg-danger ms-1">USER</span>
+                </span>
+                <button type="button" class="btn btn-outline-light btn-sm fw-semibold" onclick="ShopApp.handleLogout()">
+                    <i class="bi bi-box-arrow-right me-1"></i>Đăng xuất
+                </button>
             </div>
         </div>
     </div>
 </nav>
 
-<!-- ==================== HERO BANNER ==================== -->
 <main id="top" class="container py-4">
     <section class="sh-hero mb-4">
         <div class="row align-items-center g-4">
@@ -75,7 +160,6 @@
         </div>
     </section>
 
-    <!-- ==================== SEARCH & CATEGORY PILLS ==================== -->
     <section id="catalogSection" class="sh-filter-card mb-4">
         <div class="row g-3 align-items-center mb-3">
             <div class="col-lg-7">
@@ -102,7 +186,6 @@
         </div>
     </section>
 
-    <!-- ==================== PRODUCT GRID ==================== -->
     <section class="mb-5">
         <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-4" id="productGrid"></div>
         <nav class="mt-4 d-flex justify-content-center">
@@ -111,7 +194,6 @@
     </section>
 </main>
 
-<!-- Footer -->
 <footer class="sh-footer py-4 mt-5">
     <div class="container d-flex flex-wrap justify-content-between align-items-center gap-2">
         <div>
@@ -121,8 +203,8 @@
         <div>Spring Boot 3 + SQL Server + Bootstrap 5</div>
     </div>
 </footer>
+</div>
 
-<!-- ==================== MODAL: PRODUCT DETAIL & VARIANT PICKER ==================== -->
 <div class="modal fade" id="productDetailModal" tabindex="-1">
     <div class="modal-dialog modal-lg modal-dialog-centered">
         <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
@@ -165,7 +247,6 @@
     </div>
 </div>
 
-<!-- ==================== OFFCANVAS: GIỎ HÀNG ==================== -->
 <div class="offcanvas offcanvas-end" tabindex="-1" id="cartOffcanvas">
     <div class="offcanvas-header bg-dark text-white">
         <h5 class="offcanvas-title fw-bold"><i class="bi bi-bag-check me-2 text-warning"></i>Giỏ hàng của bạn</h5>
@@ -185,7 +266,6 @@
     </div>
 </div>
 
-<!-- ==================== MODAL: THANH TOÁN (CHECKOUT) ==================== -->
 <div class="modal fade" id="checkoutModal" tabindex="-1">
     <div class="modal-dialog modal-lg modal-dialog-centered">
         <form class="modal-content border-0 shadow-lg rounded-4" id="checkoutForm" onsubmit="ShopApp.submitCheckout(event)">
@@ -231,7 +311,6 @@
     </div>
 </div>
 
-<!-- ==================== MODAL: ĐẶT HÀNG THÀNH CÔNG ==================== -->
 <div class="modal fade" id="orderSuccessModal" tabindex="-1">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content border-0 shadow-lg rounded-4 text-center p-4">
@@ -243,9 +322,8 @@
                 <div class="fs-5 fw-bold text-primary" id="successOrderCode">ORD-...</div>
                 <div class="small mt-1">Tổng tiền: <strong class="text-danger" id="successOrderTotal">0 đ</strong></div>
             </div>
-            <div class="d-flex gap-2 justify-content-center">
-                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Tiếp tục mua sắm</button>
-                <a href="index.html" id="successGoAdminBtn" class="btn btn-warning fw-bold">Xem đơn ở Trang Admin</a>
+            <div class="d-flex justify-content-center">
+                <button type="button" class="btn btn-danger fw-bold px-4" data-bs-dismiss="modal">Tiếp tục mua sắm</button>
             </div>
         </div>
     </div>

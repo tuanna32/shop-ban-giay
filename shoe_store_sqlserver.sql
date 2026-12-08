@@ -171,7 +171,8 @@ BEGIN
     SET IDENTITY_INSERT dbo.roles ON;
     INSERT INTO dbo.roles (id, name, description) VALUES
     (1, N'ROLE_ADMIN', N'Quản trị viên - Toàn quyền quản lý hệ thống'),
-    (2, N'ROLE_STAFF', N'Nhân viên - Xem sản phẩm, tạo và xử lý đơn hàng');
+    (2, N'ROLE_STAFF', N'Nhân viên - Xem sản phẩm, tạo và xử lý đơn hàng'),
+    (3, N'ROLE_USER', N'Khách hàng - Mua sắm và đặt hàng trên trang Shop');
     SET IDENTITY_INSERT dbo.roles OFF;
 END
 GO
@@ -182,12 +183,14 @@ BEGIN
     SET IDENTITY_INSERT dbo.users ON;
     INSERT INTO dbo.users (id, username, password, full_name, email, phone, enabled, is_deleted, created_at, updated_at) VALUES
     (1, N'admin', N'{INIT_123456}', N'Quản Trị Viên', N'admin@shoestore.vn', N'0901000001', 1, 0, SYSDATETIME(), SYSDATETIME()),
-    (2, N'staff', N'{INIT_123456}', N'Nhân Viên Bán Hàng', N'staff@shoestore.vn', N'0901000002', 1, 0, SYSDATETIME(), SYSDATETIME());
+    (2, N'staff', N'{INIT_123456}', N'Nhân Viên Bán Hàng', N'staff@shoestore.vn', N'0901000002', 1, 0, SYSDATETIME(), SYSDATETIME()),
+    (3, N'user', N'{INIT_123456}', N'Khách Hàng ShoeStore', N'user@shoestore.vn', N'0901000003', 1, 0, SYSDATETIME(), SYSDATETIME());
     SET IDENTITY_INSERT dbo.users OFF;
 
     INSERT INTO dbo.user_roles (user_id, role_id) VALUES
     (1, 1),
-    (2, 2);
+    (2, 2),
+    (3, 3);
 END
 GO
 

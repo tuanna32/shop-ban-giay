@@ -49,6 +49,18 @@ public class AuthApiController {
         return ResponseEntity.status(HttpStatus.CREATED).body(res);
     }
 
+    @PostMapping("/register-user")
+    public ResponseEntity<Map<String, Object>> registerUser(@Valid @RequestBody RegisterRequest request) {
+        User created = authService.registerUser(request);
+        Map<String, Object> res = new LinkedHashMap<>();
+        res.put("message", "Đăng ký tài khoản khách hàng thành công! Hãy đăng nhập để mua sắm.");
+        res.put("id", created.getId());
+        res.put("username", created.getUsername());
+        res.put("fullName", created.getFullName());
+        res.put("role", "ROLE_USER");
+        return ResponseEntity.status(HttpStatus.CREATED).body(res);
+    }
+
     @GetMapping("/me")
     public ResponseEntity<Map<String, Object>> me(Authentication authentication) {
         CustomUserDetails user = (CustomUserDetails) authentication.getPrincipal();

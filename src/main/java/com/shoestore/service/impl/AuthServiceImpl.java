@@ -26,6 +26,16 @@ public class AuthServiceImpl implements AuthService {
     @Override
     @Transactional
     public User registerStaff(RegisterRequest request) {
+        return registerWithRole(request, RoleName.ROLE_STAFF, "Nhân viên bán hàng");
+    }
+
+    @Override
+    @Transactional
+    public User registerUser(RegisterRequest request) {
+        return registerWithRole(request, RoleName.ROLE_USER, "Khách hàng mua sắm");
+    }
+
+    private User registerWithRole(RegisterRequest request, RoleName roleName, String roleDescription) {
         if (!request.getPassword().equals(request.getConfirmPassword())) {
             throw new BusinessException("Mật khẩu xác nhận không khớp.");
         }
@@ -36,10 +46,10 @@ public class AuthServiceImpl implements AuthService {
             throw new BusinessException("Email đã được sử dụng.");
         }
 
-        Role staffRole = roleRepository.findByName(RoleName.ROLE_STAFF)
+        Role role = roleRepository.findByName(roleName)
                 .orElseGet(() -> roleRepository.save(Role.builder()
-                        .name(RoleName.ROLE_STAFF)
-                        .description("Nhân viên bán hàng")
+                        .name(roleName)
+                        .description(roleDescription)
                         .build()));
 
         User user = User.builder()
@@ -49,7 +59,7 @@ public class AuthServiceImpl implements AuthService {
                 .email(request.getEmail().trim())
                 .phone(request.getPhone() != null ? request.getPhone().trim() : null)
                 .enabled(true)
-                .roles(Set.of(staffRole))
+                .roles(Set.of(role))
                 .build();
 
         return userRepository.save(user);

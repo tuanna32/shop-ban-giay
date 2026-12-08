@@ -5,4 +5,5 @@ import com.shoestore.entity.User;
 
 public interface AuthService {
     User registerStaff(RegisterRequest request);
+    User registerUser(RegisterRequest request);
 }

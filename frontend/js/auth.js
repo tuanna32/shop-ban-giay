@@ -30,6 +30,11 @@ const AuthModule = (() => {
                 skipAuth: true,
                 body: JSON.stringify({ username, password })
             });
+            const roles = user.roles || [];
+            if (!roles.includes("ROLE_ADMIN") && !roles.includes("ROLE_STAFF")) {
+                ApiClient.showToast("Tài khoản Khách hàng (USER) không có quyền truy cập Trang Quản trị!", "danger");
+                return;
+            }
             ApiClient.setCredentials(username, password, user);
             ApiClient.showToast(`Chào mừng ${user.fullName || user.username} đăng nhập thành công!`);
             App.enterApp(user);

@@ -14,13 +14,14 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * REST API công khai phục vụ Trang Khách Hàng (Sneaker Hub Storefront):
+ * REST API phục vụ Trang Khách Hàng (ShoeStore Shop) cho người dùng đã đăng nhập:
  * Xem danh mục, tìm kiếm/lọc giày, xem chi tiết biến thể và đặt mua hàng trực tuyến.
  */
 @RestController
@@ -64,8 +65,10 @@ public class PublicStoreApiController {
     }
 
     @PostMapping("/orders")
-    public ResponseEntity<Map<String, Object>> checkout(@Valid @RequestBody OrderRequest request) {
-        Long orderId = orderService.create(request, null);
+    public ResponseEntity<Map<String, Object>> checkout(@Valid @RequestBody OrderRequest request,
+                                                        Authentication authentication) {
+        String username = authentication != null ? authentication.getName() : null;
+        Long orderId = orderService.create(request, username);
         OrderDetailResponse detail = orderService.getDetail(orderId);
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("id", detail.getId());

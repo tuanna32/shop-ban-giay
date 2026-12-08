@@ -1,12 +1,16 @@
 /**
- * Sneaker Hub — Trang Khách Hàng (Storefront + Giỏ hàng + Thanh toán kết nối SQL Server)
- * Tự động nhận diện chạy chung Spring Boot (/shop) hoặc độc lập (frontend/shop.html).
+ * ShoeStore — Trang Khách Hàng (Shop + Giỏ hàng + Thanh toán kết nối SQL Server)
+ * Yêu cầu đăng nhập User trước khi xem sản phẩm & đặt hàng; không chứa link chuyển sang Admin.
  */
 const ShopApp = (() => {
     const IS_SPRING_ORIGIN = window.location.origin.startsWith("http://localhost:8080")
         || window.location.origin.startsWith("http://127.0.0.1:8080");
-    const API_PUBLIC = IS_SPRING_ORIGIN ? "/api/public" : "http://localhost:8080/api/public";
-    const CART_KEY = "sneakerhub_cart_v1";
+    const ORIGIN_API = IS_SPRING_ORIGIN ? "" : "http://localhost:8080";
+    const API_PUBLIC = `${ORIGIN_API}/api/public`;
+    const API_AUTH = `${ORIGIN_API}/api/auth`;
+    const CART_KEY = "shoestore_shop_cart_v1";
+    const AUTH_KEY = "shoestore_shop_auth_v1";
+    const USER_KEY = "shoestore_shop_user_v1";
 
     let activeCategoryId = "";
     let activeSort = "newest";
@@ -70,6 +74,7 @@ const ShopApp = (() => {
 
     function showToast(msg, type = "success") {
         const box = document.getElementById("shopToastContainer");
+        if (!box) return;
         const bg = type === "danger" ? "text-bg-danger" : (type === "warning" ? "text-bg-warning" : "text-bg-success");
         const icon = type === "danger" ? "bi-exclamation-triangle-fill" : "bi-check-circle-fill";
         const el = document.createElement("div");
@@ -85,25 +90,135 @@ const ShopApp = (() => {
         el.addEventListener("hidden.bs.toast", () => el.remove());
     }
 
-    async function apiFetch(path, options = {}) {
+    async function apiFetch(baseUrl, path, options = {}) {
         const headers = Object.assign({ "Accept": "application/json" }, options.headers || {});
         if (options.body) headers["Content-Type"] = "application/json";
+        if (!IS_SPRING_ORIGIN && !options.skipAuth) {
+            const token = localStorage.getItem(AUTH_KEY);
+            if (token) headers["Authorization"] = `Basic ${token}`;
+        }
+
         let res;
         try {
-            res = await fetch(`${API_PUBLIC}${path}`, { ...options, headers });
+            res = await fetch(`${baseUrl}${path}`, {
+                ...options,
+                headers,
+                credentials: IS_SPRING_ORIGIN ? "same-origin" : "omit"
+            });
         } catch {
             throw new Error("Không kết nối được Backend Spring Boot (http://localhost:8080). Hãy chắc chắn ShoeStoreApplication đang chạy!");
         }
         const txt = await res.text();
         let data = null;
         try { data = txt ? JSON.parse(txt) : null; } catch { data = { error: txt }; }
-        if (!res.ok) throw new Error((data && (data.error || data.message)) || `Lỗi HTTP ${res.status}`);
+        if (!res.ok) {
+            if (res.status === 401 && !options.skipAuth) {
+                if (IS_SPRING_ORIGIN) {
+                    window.location.href = "/login";
+                    return;
+                } else {
+                    localStorage.removeItem(AUTH_KEY);
+                    localStorage.removeItem(USER_KEY);
+                    showAuthGate();
+                }
+            }
+            throw new Error((data && (data.error || data.message)) || `Lỗi HTTP ${res.status}`);
+        }
         return data;
     }
 
+    // ===== Standalone Auth Gate Methods =====
+    function showAuthGate() {
+        document.getElementById("shopAuthGate")?.classList.remove("d-none");
+        document.getElementById("shopMainApp")?.classList.add("d-none");
+    }
+
+    function showShopApp(user) {
+        document.getElementById("shopAuthGate")?.classList.add("d-none");
+        document.getElementById("shopMainApp")?.classList.remove("d-none");
+        const label = document.getElementById("shopUserNameLabel");
+        if (label && user) label.textContent = user.username || user.fullName || "user";
+        updateCartBadges();
+        loadFilters();
+        loadProducts(0);
+    }
+
+    function toggleAuthMode(mode) {
+        const isLogin = mode === "login";
+        document.getElementById("shopLoginForm")?.classList.toggle("d-none", !isLogin);
+        document.getElementById("shopRegisterForm")?.classList.toggle("d-none", isLogin);
+        document.getElementById("shopTabLogin")?.classList.toggle("active", isLogin);
+        document.getElementById("shopTabRegister")?.classList.toggle("active", !isLogin);
+    }
+
+    function fillUserDemo() {
+        const u = document.getElementById("shopLoginUser");
+        const p = document.getElementById("shopLoginPass");
+        if (u) u.value = "user";
+        if (p) p.value = "123456";
+    }
+
+    async function handleLogin(event) {
+        event.preventDefault();
+        const username = document.getElementById("shopLoginUser").value.trim();
+        const password = document.getElementById("shopLoginPass").value;
+        const btn = document.getElementById("shopLoginBtn");
+        btn.disabled = true;
+        try {
+            const user = await apiFetch(API_AUTH, "/login", {
+                method: "POST",
+                skipAuth: true,
+                body: JSON.stringify({ username, password })
+            });
+            const token = btoa(unescape(encodeURIComponent(`${username}:${password}`)));
+            localStorage.setItem(AUTH_KEY, token);
+            localStorage.setItem(USER_KEY, JSON.stringify(user));
+            showToast(`Chào mừng ${user.fullName || user.username} đến với ShoeStore!`);
+            showShopApp(user);
+        } catch (err) {
+            showToast(err.message, "danger");
+        } finally {
+            btn.disabled = false;
+        }
+    }
+
+    async function handleRegisterUser(event) {
+        event.preventDefault();
+        const payload = {
+            username: document.getElementById("shopRegUser").value.trim(),
+            fullName: document.getElementById("shopRegName").value.trim(),
+            email: document.getElementById("shopRegEmail").value.trim(),
+            phone: document.getElementById("shopRegPhone").value.trim(),
+            password: document.getElementById("shopRegPass").value,
+            confirmPassword: document.getElementById("shopRegConfirm").value
+        };
+        try {
+            const res = await apiFetch(API_AUTH, "/register-user", {
+                method: "POST",
+                skipAuth: true,
+                body: JSON.stringify(payload)
+            });
+            showToast(res.message || "Đăng ký tài khoản thành công! Vui lòng đăng nhập.");
+            document.getElementById("shopRegisterForm").reset();
+            toggleAuthMode("login");
+            document.getElementById("shopLoginUser").value = payload.username;
+            document.getElementById("shopLoginPass").value = payload.password;
+        } catch (err) {
+            showToast(err.message, "danger");
+        }
+    }
+
+    function handleLogout() {
+        localStorage.removeItem(AUTH_KEY);
+        localStorage.removeItem(USER_KEY);
+        showToast("Đã đăng xuất!", "warning");
+        showAuthGate();
+    }
+
+    // ===== Catalog, Cart & Checkout =====
     async function loadFilters() {
         try {
-            const meta = await apiFetch("/filters");
+            const meta = await apiFetch(API_PUBLIC, "/filters");
             const container = document.getElementById("categoryPills");
             const cats = meta.categories || [];
             container.innerHTML = `
@@ -145,7 +260,7 @@ const ShopApp = (() => {
         if (activeCategoryId) params.set("categoryId", activeCategoryId);
 
         try {
-            const data = await apiFetch(`/products?${params.toString()}`);
+            const data = await apiFetch(API_PUBLIC, `/products?${params.toString()}`);
             const items = data.content || [];
             document.getElementById("productCountLabel").innerHTML = `Hiển thị <strong>${items.length}</strong> / ${data.totalElements || 0} sản phẩm`;
 
@@ -224,7 +339,7 @@ const ShopApp = (() => {
 
     async function openProductModal(productId) {
         try {
-            currentDetail = await apiFetch(`/products/${productId}`);
+            currentDetail = await apiFetch(API_PUBLIC, `/products/${productId}`);
             selectedVariant = null;
             const p = currentDetail;
 
@@ -419,7 +534,7 @@ const ShopApp = (() => {
         };
 
         try {
-            const res = await apiFetch("/orders", {
+            const res = await apiFetch(API_PUBLIC, "/orders", {
                 method: "POST",
                 body: JSON.stringify(payload)
             });
@@ -439,21 +554,33 @@ const ShopApp = (() => {
         }
     }
 
-    function init() {
-        const adminBtn = document.getElementById("navAdminBtn");
-        const successAdminBtn = document.getElementById("successGoAdminBtn");
-        const adminUrl = IS_SPRING_ORIGIN ? "/dashboard" : "index.html";
-        if (adminBtn) adminBtn.href = adminUrl;
-        if (successAdminBtn) successAdminBtn.href = adminUrl;
-
+    async function init() {
         updateCartBadges();
-        loadFilters();
-        loadProducts(0);
+        if (IS_SPRING_ORIGIN) {
+            loadFilters();
+            loadProducts(0);
+            return;
+        }
+        // Standalone mode: require login before showing Shop
+        const token = localStorage.getItem(AUTH_KEY);
+        if (token) {
+            try {
+                const me = await apiFetch(API_AUTH, "/me");
+                localStorage.setItem(USER_KEY, JSON.stringify(me));
+                showShopApp(me);
+                return;
+            } catch {
+                localStorage.removeItem(AUTH_KEY);
+                localStorage.removeItem(USER_KEY);
+            }
+        }
+        showAuthGate();
     }
 
     document.addEventListener("DOMContentLoaded", init);
 
     return {
+        toggleAuthMode, fillUserDemo, handleLogin, handleRegisterUser, handleLogout,
         selectCategory, changeSort, searchSubmit, loadProducts, resetFilters,
         openProductModal, pickVariant, addToCartFromModal,
         openCart, updateCartQty, removeCartItem, openCheckout, submitCheckout

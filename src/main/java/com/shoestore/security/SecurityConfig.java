@@ -14,14 +14,20 @@ import org.springframework.security.config.annotation.method.configuration.Enabl
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.SavedRequestAwareAuthenticationSuccessHandler;
+import org.springframework.security.web.savedrequest.HttpSessionRequestCache;
+import org.springframework.security.web.savedrequest.SavedRequest;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 @Configuration
 @EnableWebSecurity
@@ -63,8 +69,8 @@ public class SecurityConfig {
     }
 
     /**
-     * FilterChain 1: REST API (/api/**) phục vụ Frontend độc lập (HTML/CSS/JS) & Postman.
-     * Dùng HTTP Basic Auth (stateless) + CORS mở, trả JSON 401/403 rõ ràng.
+     * FilterChain 1: REST API (/api/**) phục vụ cả Trang Khách Hàng (/shop), Frontend độc lập & Postman.
+     * Hỗ trợ đồng thời HTTP Basic Auth (stateless header) và Session cookie sau khi Form Login.
      */
     @Bean
     @Order(1)
@@ -73,11 +79,12 @@ public class SecurityConfig {
                 .securityMatcher("/api/**")
                 .cors(Customizer.withDefaults())
                 .csrf(csrf -> csrf.disable())
-                .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED))
                 .authenticationProvider(authenticationProvider())
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.OPTIONS, "/api/**").permitAll()
-                        .requestMatchers("/api/auth/login", "/api/auth/register", "/api/public/**").permitAll()
+                        .requestMatchers("/api/auth/login", "/api/auth/register", "/api/auth/register-user").permitAll()
+                        .requestMatchers("/api/public/**").hasAnyRole("USER", "STAFF", "ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/brands/**", "/api/categories/**", "/api/products/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.PUT, "/api/brands/**", "/api/categories/**", "/api/products/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.DELETE, "/api/**").hasRole("ADMIN")
@@ -97,7 +104,7 @@ public class SecurityConfig {
                         .accessDeniedHandler((req, res, deniedEx) -> {
                             res.setStatus(HttpServletResponse.SC_FORBIDDEN);
                             res.setContentType("application/json;charset=UTF-8");
-                            res.getWriter().write("{\"error\":\"403 - Bạn không có quyền thực hiện thao tác này (chỉ ADMIN)\"}");
+                            res.getWriter().write("{\"error\":\"403 - Bạn không có quyền thực hiện thao tác này\"}");
                         })
                 );
 
@@ -105,15 +112,24 @@ public class SecurityConfig {
     }
 
     /**
-     * FilterChain 2: Web MVC (Thymeleaf + Bootstrap 5) với Form Login & CSRF.
+     * FilterChain 2: Web MVC (Thymeleaf + Bootstrap 5).
+     * Bắt buộc đăng nhập User khi vào /shop; chỉ ADMIN/STAFF mới vào được /dashboard và trang quản trị.
      */
     @Bean
     @Order(2)
     public SecurityFilterChain webSecurityFilterChain(HttpSecurity http) throws Exception {
+        HttpSessionRequestCache requestCache = new HttpSessionRequestCache();
+
+        SavedRequestAwareAuthenticationSuccessHandler adminSuccessHandler = new SavedRequestAwareAuthenticationSuccessHandler();
+        adminSuccessHandler.setRequestCache(requestCache);
+        adminSuccessHandler.setDefaultTargetUrl("/dashboard");
+
         http
+                .requestCache(cache -> cache.requestCache(requestCache))
                 .authenticationProvider(authenticationProvider())
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/login", "/register", "/shop", "/shop/**", "/css/**", "/js/**", "/images/**", "/error", "/403").permitAll()
+                        .requestMatchers("/login", "/register", "/register-user", "/css/**", "/js/**", "/images/**", "/error", "/403").permitAll()
+                        .requestMatchers("/shop", "/shop/**").hasAnyRole("USER", "STAFF", "ADMIN")
                         .requestMatchers("/brands/new", "/brands/save", "/brands/*/edit", "/brands/*/delete").hasRole("ADMIN")
                         .requestMatchers("/categories/new", "/categories/save", "/categories/*/edit", "/categories/*/delete").hasRole("ADMIN")
                         .requestMatchers("/products/new", "/products/save", "/products/*/edit", "/products/*/delete").hasRole("ADMIN")
@@ -125,7 +141,22 @@ public class SecurityConfig {
                 .formLogin(form -> form
                         .loginPage("/login")
                         .loginProcessingUrl("/login")
-                        .defaultSuccessUrl("/dashboard", true)
+                        .successHandler((request, response, authentication) -> {
+                            Set<String> roles = authentication.getAuthorities().stream()
+                                    .map(GrantedAuthority::getAuthority)
+                                    .collect(Collectors.toSet());
+                            // Tài khoản khách hàng (ROLE_USER) luôn đi thẳng vào /shop, không bao giờ vào /dashboard
+                            if (!roles.contains("ROLE_ADMIN") && !roles.contains("ROLE_STAFF")) {
+                                response.sendRedirect(request.getContextPath() + "/shop");
+                                return;
+                            }
+                            SavedRequest saved = requestCache.getRequest(request, response);
+                            if (saved != null && saved.getRedirectUrl().contains("/shop")) {
+                                response.sendRedirect(saved.getRedirectUrl());
+                                return;
+                            }
+                            adminSuccessHandler.onAuthenticationSuccess(request, response, authentication);
+                        })
                         .failureUrl("/login?error=true")
                         .permitAll()
                 )
