@@ -44,14 +44,16 @@ public class SecurityConfig {
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
+                .csrf(csrf -> csrf.ignoringRequestMatchers("/api/**"))
                 .authorizeHttpRequests(auth -> auth
-                        // Tài nguyên tĩnh và trang công khai
+                        // Tài nguyên tĩnh, trang công khai và API public
                         .requestMatchers(
                                 "/",
                                 "/login",
                                 "/register",
                                 "/shop",
                                 "/shop/**",
+                                "/api/public/**",
                                 "/error",
                                 "/403",
                                 "/css/**",
