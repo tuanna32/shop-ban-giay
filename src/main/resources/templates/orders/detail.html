@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Chi tiết Đơn hàng')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+<div class="container-fluid">
+    <div class="row">
+        <aside th:replace="~{fragments/layout :: sidebar}"></aside>
+        <main class="col-md-9 ms-sm-auto col-lg-10 px-md-4 py-4">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <div>
+                    <h3 class="fw-bold mb-0">Đơn hàng <span class="text-primary" th:text="${order.orderCode}">ORD</span></h3>
+                    <div class="small text-muted">
+                        Tạo lúc <span th:text="${#temporals.format(order.createdAt, 'dd/MM/yyyy HH:mm')}"></span>
+                        bởi <strong th:text="${order.createdByName}">Admin</strong>
+                    </div>
+                </div>
+                <div class="d-flex gap-2">
+                    <a th:if="${order.status.name() != 'COMPLETED' and order.status.name() != 'CANCELLED'}"
+                       th:href="@{/orders/{id}/edit(id=${order.id})}" class="btn btn-warning">Sửa thông tin</a>
+                    <a th:href="@{/orders}" class="btn btn-outline-secondary">Quay lại</a>
+                </div>
+            </div>
+
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+
+            <div class="row g-4 mb-4">
+                <div class="col-lg-7">
+                    <div class="card p-4 h-100">
+                        <h5 class="fw-bold mb-3">Thông tin Khách hàng & Giao nhận</h5>
+                        <p class="mb-2"><strong>Khách hàng:</strong> <span th:text="${order.customerName}"></span></p>
+                        <p class="mb-2"><strong>Số điện thoại:</strong> <span th:text="${order.customerPhone}"></span></p>
+                        <p class="mb-2"><strong>Địa chỉ:</strong> <span th:text="${order.shippingAddress}"></span></p>
+                        <p class="mb-0"><strong>Ghi chú:</strong> <span class="text-muted" th:text="${order.note ?: 'Không có'}"></span></p>
+                    </div>
+                </div>
+
+                <div class="col-lg-5">
+                    <div class="card p-4 h-100">
+                        <h5 class="fw-bold mb-3">Trạng thái xử lý</h5>
+                        <div class="mb-3">
+                            Trạng thái hiện tại:
+                            <span class="badge fs-6 ms-2" th:classappend="'text-bg-' + ${order.status.badgeClass}"
+                                  th:text="${order.status.displayName}">Status</span>
+                        </div>
+
+                        <form th:if="${order.status.name() != 'COMPLETED' and order.status.name() != 'CANCELLED'}"
+                              th:action="@{/orders/{id}/status(id=${order.id})}" method="post" class="d-flex gap-2">
+                            <select name="status" class="form-select">
+                                <option th:each="st : ${statuses}" th:value="${st}" th:text="${st.displayName}"
+                                        th:selected="${order.status == st}"></option>
+                            </select>
+                            <button type="submit" class="btn btn-primary text-nowrap">Cập nhật</button>
+                        </form>
+                        <div th:if="${order.status.name() == 'COMPLETED' or order.status.name() == 'CANCELLED'}"
+                             class="small text-muted">
+                            Đơn hàng đã kết thúc, không thể thay đổi trạng thái.
+                        </div>
+                        <div class="small text-muted mt-2">
+                            <i class="bi bi-info-circle me-1"></i>Khi hủy đơn, hệ thống tự động hoàn lại số lượng tồn kho.
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card p-4">
+                <h5 class="fw-bold mb-3">Danh sách Sản phẩm trong đơn</h5>
+                <div class="table-responsive">
+                    <table class="table align-middle">
+                        <thead>
+                        <tr>
+                            <th>Sản phẩm</th>
+                            <th>SKU</th>
+                            <th>Size / Màu</th>
+                            <th class="text-end">Đơn giá</th>
+                            <th class="text-center">Số lượng</th>
+                            <th class="text-end">Thành tiền</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="item : ${order.items}">
+                            <td class="fw-semibold" th:text="${item.productName}">Giày</td>
+                            <td><code th:text="${item.productSku}">SKU</code></td>
+                            <td>
+                                <span class="badge bg-light text-dark border" th:text="'Size ' + ${item.size}">40</span>
+                                <span class="ms-1" th:text="${item.color}">Trắng</span>
+                            </td>
+                            <td class="text-end"
+                                th:text="${#numbers.formatDecimal(item.unitPrice, 0, 'COMMA', 0, 'POINT')} + ' đ'">0 đ</td>
+                            <td class="text-center" th:text="${item.quantity}">1</td>
+                            <td class="text-end fw-bold"
+                                th:text="${#numbers.formatDecimal(item.subtotal, 0, 'COMMA', 0, 'POINT')} + ' đ'">0 đ</td>
+                        </tr>
+                        </tbody>
+                        <tfoot>
+                        <tr class="table-light">
+                            <td colspan="5" class="text-end fw-bold fs-5">TỔNG CỘNG:</td>
+                            <td class="text-end fw-bold fs-5 text-primary"
+                                th:text="${#numbers.formatDecimal(order.totalAmount, 0, 'COMMA', 0, 'POINT')} + ' đ'">0 đ</td>
+                        </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

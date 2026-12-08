@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Đăng ký tài khoản')}"></head>
+<body class="bg-light d-flex align-items-center min-vh-100 py-4">
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-6 col-lg-5">
+            <div class="card shadow border-0 p-4">
+                <div class="text-center mb-3">
+                    <h4 class="fw-bold mb-1">Đăng ký tài khoản Nhân viên</h4>
+                    <p class="text-muted small mb-0">Tài khoản đăng ký mới sẽ được cấp quyền <strong>STAFF</strong></p>
+                </div>
+
+                <div th:if="${errorMessage}" class="alert alert-danger py-2 small" th:text="${errorMessage}"></div>
+
+                <form th:action="@{/register}" th:object="${registerRequest}" method="post">
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Tên đăng nhập *</label>
+                        <input type="text" th:field="*{username}" class="form-control" placeholder="vd: staff02">
+                        <div class="text-danger small" th:errors="*{username}"></div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Họ và tên *</label>
+                        <input type="text" th:field="*{fullName}" class="form-control" placeholder="Nguyễn Văn A">
+                        <div class="text-danger small" th:errors="*{fullName}"></div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-semibold">Email *</label>
+                            <input type="email" th:field="*{email}" class="form-control" placeholder="email@shoestore.vn">
+                            <div class="text-danger small" th:errors="*{email}"></div>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-semibold">Số điện thoại</label>
+                            <input type="text" th:field="*{phone}" class="form-control" placeholder="0901234567">
+                            <div class="text-danger small" th:errors="*{phone}"></div>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-semibold">Mật khẩu *</label>
+                            <input type="password" th:field="*{password}" class="form-control" placeholder="Tối thiểu 6 ký tự">
+                            <div class="text-danger small" th:errors="*{password}"></div>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-semibold">Xác nhận mật khẩu *</label>
+                            <input type="password" th:field="*{confirmPassword}" class="form-control" placeholder="Nhập lại mật khẩu">
+                            <div class="text-danger small" th:errors="*{confirmPassword}"></div>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100 fw-semibold py-2">Đăng ký</button>
+                </form>
+
+                <div class="text-center mt-3 small">
+                    Đã có tài khoản? <a th:href="@{/login}" class="text-decoration-none fw-semibold">Quay lại đăng nhập</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>
