@@ -378,14 +378,13 @@
                 </div>
             </section>
             <section id="view-accounts" class="view-section d-none" aria-labelledby="accountHeading">
-                <div class="card shadow-sm border-0">
-                    <div class="card-body p-3 p-lg-4">
-                        <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+                <div class="account-panel"><div class="p-3 p-lg-4">
+                        <div class="account-banner mb-3" id="accountBanner">
                             <div>
                                 <h2 class="h5 mb-1" id="accountHeading"></h2>
-                                <p class="text-muted small mb-0" id="accountCount" aria-live="polite"></p>
+                                <p class="small mb-0" id="accountCount" aria-live="polite"></p>
                             </div>
-                            <button id="accountCreate" class="btn btn-primary admin-only" type="button">
+                            <button id="accountCreate" class="btn btn-light fw-semibold admin-only" type="button">
                                 <i class="bi bi-person-plus me-1" aria-hidden="true"></i>Thêm tài khoản
                             </button>
                         </div>
@@ -409,7 +408,7 @@
                         </form>
                         <p id="accountFeedback" class="small mb-2" role="status"></p>
                         <div class="table-responsive">
-                            <table class="table table-hover align-middle mb-0">
+                            <table class="table table-hover align-middle mb-0 account-table">
                                 <thead class="table-light"><tr>
                                     <th scope="col">Tài khoản</th><th scope="col">Liên hệ</th>
                                     <th scope="col">Trạng thái</th><th scope="col">Ngày tạo</th>
@@ -418,7 +417,7 @@
                                 <tbody id="accountRows"></tbody>
                             </table>
                         </div>
-                        <div id="accountPager" class="d-none d-flex justify-content-end align-items-center gap-2 mt-3">
+                        <div id="accountPager" class="d-none account-pagination">
                             <button id="accountPrev" type="button" class="btn btn-sm btn-outline-secondary">Trước</button>
                             <span id="accountPage" class="small text-muted"></span>
                             <button id="accountNext" type="button" class="btn btn-sm btn-outline-secondary">Sau</button>

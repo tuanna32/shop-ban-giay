@@ -16,11 +16,11 @@ const AccountsModule = (() => {
             const row = container.insertRow();
             const date = account.createdAt ? new Date(account.createdAt) : null;
             row.innerHTML = `
-                <td><div class="fw-semibold">${escape(account.fullName)}</div>
-                    <small class="text-muted">@${escape(account.username)}</small></td>
+                <td><div class="account-identity"><span class="account-avatar" aria-hidden="true">${escape(account.username.slice(0, 1).toUpperCase())}</span><div><div class="fw-semibold">${escape(account.fullName)}</div>
+                    <small class="text-muted">@${escape(account.username)}</small></div></div></td>
                 <td><div>${escape(account.email)}</div>
                     <small class="text-muted">${escape(account.phone || "—")}</small></td>
-                <td><span class="badge rounded-pill ${account.enabled ? "text-bg-success" : "text-bg-secondary"}">
+                <td><span class="account-status ${account.enabled ? "account-status-active" : "account-status-locked"}">
                     ${account.enabled ? "Đang hoạt động" : "Đã khóa"}</span></td>
                 <td class="text-nowrap">${date && Number.isFinite(date.getTime()) ? dateFormat.format(date) : "—"}</td>`;
             if (isAdmin) {
@@ -28,11 +28,17 @@ const AccountsModule = (() => {
                 cell.className = "text-end";
                 const button = document.createElement("button");
                 button.type = "button";
-                button.className = "btn btn-sm btn-outline-primary text-nowrap";
+                button.className = "btn btn-sm account-edit text-nowrap me-1";
                 button.textContent = "Chỉnh sửa";
                 button.setAttribute("aria-label", `Chỉnh sửa ${account.fullName}`);
                 button.addEventListener("click", () => showEditor(account));
-                cell.append(button);
+                const remove = document.createElement("button");
+                remove.type = "button";
+                remove.className = "btn btn-sm account-delete text-nowrap";
+                remove.textContent = "Xóa";
+                remove.setAttribute("aria-label", `Xóa ${account.fullName}`);
+                remove.addEventListener("click", () => deleteAccount(account));
+                cell.append(button, remove);
             }
         }
     }
@@ -62,8 +68,8 @@ const AccountsModule = (() => {
             const total = result.totalElements.toLocaleString("vi-VN");
             element("accountCount").textContent = `${total} tài khoản`;
             feedback.textContent = result.content.length ? "" : "Không tìm thấy tài khoản phù hợp.";
-            element("accountPager").classList.toggle("d-none", result.totalPages <= 1);
-            element("accountPage").textContent = `Trang ${page + 1} / ${result.totalPages}`;
+            element("accountPager").classList.remove("d-none");
+            element("accountPage").textContent = `Trang ${page + 1} / ${Math.max(1, result.totalPages)}`;
             element("accountPrev").disabled = result.first;
             element("accountNext").disabled = result.last;
         } catch (error) {
@@ -75,9 +81,26 @@ const AccountsModule = (() => {
 
     function open(tab) {
         group = tab;
+        element("accountBanner").classList.toggle("account-banner-staff", tab === "staff");
         element("accountHeading").textContent = labels[tab];
         element("accountFilters").reset();
         load();
+    }
+
+    async function deleteAccount(account) {
+        if (saving || !ApiClient.getUser()?.isAdmin) return;
+        if (!window.confirm(`Xóa tài khoản @${account.username}? Tài khoản sẽ mất quyền đăng nhập. Lịch sử đơn hàng vẫn được lưu.`)) return;
+        const activeGroup = group;
+        saving = true;
+        try {
+            await ApiClient.request(`/accounts/${activeGroup}/${account.id}`, { method: "DELETE" });
+            ApiClient.showToast("Đã xóa tài khoản.");
+            if (group === activeGroup) await load(page);
+        } catch (error) {
+            ApiClient.showToast(error.message, "danger");
+        } finally {
+            saving = false;
+        }
     }
 
     function showEditor(account = null) {

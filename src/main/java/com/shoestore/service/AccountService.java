@@ -34,13 +34,7 @@ public class AccountService {
         if (page < 0 || query.length() > 100) {
             throw new BusinessException("Trang hoặc từ khóa tìm kiếm không hợp lệ.");
         }
-        Specification<User> scope = (root, cq, cb) -> {
-            var account = cq.subquery(Long.class);
-            var member = account.from(User.class);
-            account.select(member.get("id")).where(cb.equal(member.get("id"), root.get("id")),
-                    cb.equal(member.join("roles").get("name"), role));
-            return cb.and(cb.isFalse(root.get("isDeleted")), cb.exists(account), cb.equal(cb.size(root.get("roles")), 1));
-        };
+        Specification<User> scope = groupScope(role);
         if (enabled != null) {
             scope = scope.and((root, cq, cb) -> cb.equal(root.get("enabled"), enabled));
         }
@@ -96,6 +90,33 @@ public class AccountService {
     @Transactional(readOnly = true)
     public AccountResponse get(RoleName role, Long id) {
         return AccountResponse.from(inGroup(users.findById(id), role));
+    }
+
+    @Transactional(readOnly = true)
+    public AccountTotals totals(RoleName role) {
+        var scope = groupScope(role);
+        long total = users.count(scope);
+        long locked = users.count(scope.and((root, cq, cb) -> cb.isFalse(root.get("enabled"))));
+        return new AccountTotals(total, Math.max(0, total - locked), locked);
+    }
+
+    public record AccountTotals(long total, long active, long locked) {}
+
+    @Transactional
+    public void delete(RoleName role, Long id) {
+        User user = inGroup(users.findForUpdate(id), role);
+        user.setEnabled(false);
+        user.setIsDeleted(true);
+    }
+
+    private Specification<User> groupScope(RoleName role) {
+        return (root, cq, cb) -> {
+            var account = cq.subquery(Long.class);
+            var member = account.from(User.class);
+            account.select(member.get("id")).where(cb.equal(member.get("id"), root.get("id")),
+                    cb.equal(member.join("roles").get("name"), role));
+            return cb.and(cb.isFalse(root.get("isDeleted")), cb.exists(account), cb.equal(cb.size(root.get("roles")), 1));
+        };
     }
 
     private User inGroup(Optional<User> candidate, RoleName role) {

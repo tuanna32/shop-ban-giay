@@ -32,7 +32,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         "spring.datasource.password=",
         "spring.datasource.driver-class-name=org.h2.Driver",
         "spring.jpa.hibernate.ddl-auto=create-drop",
-        "spring.jpa.show-sql=false"
+        "spring.jpa.show-sql=false",
+        "shoestore.demo.accounts=true"
 })
 @AutoConfigureMockMvc
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
@@ -137,6 +138,54 @@ class AccountWorkflowIntegrationTest {
         mvc.perform(post("/login").session(session).with(csrf())
                         .param("username", "test-admin").param("password", PASSWORD))
                 .andExpect(redirectedUrlPattern("**/accounts/customers?continue"));
+    }
+
+    @Test
+    void demoAccountsFillMultiplePagesAndMvcShowsNavigation() throws Exception {
+        var admin = httpBasic("test-admin", PASSWORD);
+        mvc.perform(get("/api/accounts/staff").param("query", "demo_staff_").with(admin))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.totalElements").value(16))
+                .andExpect(jsonPath("$.content", hasSize(12)));
+        mvc.perform(get("/api/accounts/customers").param("query", "demo_customer_")
+                        .param("page", "2").with(admin))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.totalElements").value(28))
+                .andExpect(jsonPath("$.content", hasSize(4)));
+        var session = login("test-admin");
+        mvc.perform(get("/accounts/staff").session(session))
+                .andExpect(status().isOk()).andExpect(content().string(containsString("Trang 1 / 2")));
+        mvc.perform(get("/accounts/customers").session(session).param("page", "100"))
+                .andExpect(status().is3xxRedirection());
+    }
+
+    @Test
+    void adminSoftDeletesAccountAndPreservesOrders() throws Exception {
+        var customer = createUser("delete-fixture", RoleName.ROLE_USER);
+        createOrder("ORDER-RETAINED", customer);
+        String api = "/api/accounts/customers/" + customer.getId();
+        String web = "/accounts/customers/" + customer.getId() + "/delete";
+        var admin = httpBasic("test-admin", PASSWORD);
+        var staffReader = createUser("delete-reader", RoleName.ROLE_STAFF);
+        var session = login("test-admin");
+        mvc.perform(delete(api).with(httpBasic(staffReader.getUsername(), PASSWORD)))
+                .andExpect(status().isForbidden());
+        mvc.perform(delete("/api/accounts/staff/" + customer.getId()).with(admin))
+                .andExpect(status().isNotFound());
+        mvc.perform(get(web).session(session)).andExpect(status().isOk())
+                .andExpect(content().string(containsString("Xóa tài khoản?")));
+        mvc.perform(post(web).session(session)).andExpect(status().isForbidden());
+        var staffToDelete = createUser("staff-delete-fixture", RoleName.ROLE_STAFF);
+        mvc.perform(post("/accounts/staff/" + staffToDelete.getId() + "/delete").session(session).with(csrf()))
+                .andExpect(redirectedUrl("/accounts/staff"));
+        mvc.perform(get("/api/auth/me").with(httpBasic(staffToDelete.getUsername(), PASSWORD)))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(delete(api).with(admin)).andExpect(status().isNoContent());
+        mvc.perform(delete(api).with(admin)).andExpect(status().isNotFound());
+        mvc.perform(get("/api/accounts/customers").param("query", customer.getUsername()).with(admin))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.totalElements").value(0));
+        mvc.perform(get("/api/auth/me").with(httpBasic(customer.getUsername(), PASSWORD)))
+                .andExpect(status().isUnauthorized());
+        org.assertj.core.api.Assertions.assertThat(orders.findAll())
+                .anyMatch(order -> order.getOrderCode().equals("ORDER-RETAINED"));
     }
 
     private MockHttpSession login(String username) throws Exception {

@@ -46,10 +46,15 @@ Dự án xây dựng phần mềm **Quản lý cửa hàng bán giày** áp dụ
 
 | Vai trò | Quyền |
 | --- | --- |
-| ADMIN | Xem, tìm, lọc, tạo và cập nhật tài khoản nhân viên/khách hàng. Có thể khóa, mở khóa và đặt lại mật khẩu qua biểu mẫu chỉnh sửa. |
+| ADMIN | Xem, tìm, lọc, tạo và cập nhật tài khoản nhân viên/khách hàng. Có thể khóa, mở khóa và đặt lại mật khẩu qua biểu mẫu chỉnh sửa. Xóa tài khoản sẽ chặn đăng nhập và giữ lại lịch sử đơn. |
 | STAFF | Tra cứu danh sách khách hàng và xử lý đơn theo quyền nhân viên hiện có. |
 | USER | Tự đăng ký, đăng nhập cửa hàng, mua hàng và xem lịch sử đơn của tài khoản mình. |
 
 Mở **Nhân viên** hoặc **Khách hàng** ở thanh điều hướng trang quản lý. Trên cửa hàng, biểu tượng hóa đơn mở **Đơn hàng của tôi**. Lịch sử lấy theo tài khoản ghi trên đơn lúc đặt. Đơn cũ thiếu người tạo và đơn do nhân viên nhập không xuất hiện trong lịch sử này.
 
 Chạy `mvn test` để kiểm tra hồi quy, phân quyền, biểu mẫu Thymeleaf và các luồng tích hợp trên H2.
+### Dữ liệu mẫu cho danh sách tài khoản
+
+Trong IntelliJ, mở cấu hình chạy `ShoeStoreApplication`, thêm `--shoestore.demo.accounts=true` vào **Program arguments** và chạy lại. Với Maven có thể dùng `mvn spring-boot:run "-Dspring-boot.run.arguments=--shoestore.demo.accounts=true"`.
+
+Chế độ demo thêm tối đa 16 nhân viên và 28 khách hàng giả lập vào cơ sở dữ liệu đã cấu hình, đủ để kiểm tra phân trang 12 dòng. Tìm `demo_staff_` hoặc `demo_customer_` để xem riêng dữ liệu mẫu. Mật khẩu của các tài khoản này được sinh ngẫu nhiên. Hãy đặt lại mật khẩu qua màn hình quản lý nếu cần kiểm thử đăng nhập. Khởi động lại giữ nguyên tài khoản đã sửa hoặc đã xóa. Tắt chế độ demo bằng cách bỏ tham số chạy.

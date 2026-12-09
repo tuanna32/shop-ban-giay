@@ -27,7 +27,17 @@ public class AccountController {
         describe(group, model);
         model.addAttribute("query", query);
         model.addAttribute("enabled", enabled);
-        model.addAttribute("accounts", accounts.list(role(group), query, enabled, page));
+        var role = role(group);
+        var results = accounts.list(role, query, enabled, page);
+        if (page > 0 && page >= results.getTotalPages()) {
+            model.asMap().clear();
+            model.addAttribute("query", query);
+            model.addAttribute("enabled", enabled);
+            model.addAttribute("page", Math.max(0, results.getTotalPages() - 1));
+            return "redirect:/accounts/" + group;
+        }
+        model.addAttribute("accounts", results);
+        model.addAttribute("totals", accounts.totals(role));
         return "accounts/list";
     }
 
@@ -73,6 +83,19 @@ public class AccountController {
         }
         model.addAttribute("username", accounts.get(role(group), id).username());
         return form(group, id, model);
+    }
+
+    @GetMapping("/{id}/delete")
+    public String confirmDelete(@PathVariable String group, @PathVariable Long id, Model model) {
+        describe(group, model);
+        model.addAttribute("account", accounts.get(role(group), id));
+        return "accounts/delete";
+    }
+
+    @PostMapping("/{id}/delete")
+    public String delete(@PathVariable String group, @PathVariable Long id, RedirectAttributes redirect) {
+        accounts.delete(role(group), id);
+        return success(group, "Đã xóa tài khoản khỏi danh sách.", redirect);
     }
 
     private String form(String group, Long id, Model model) {

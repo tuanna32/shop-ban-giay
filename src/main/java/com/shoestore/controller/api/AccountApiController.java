@@ -43,6 +43,18 @@ public class AccountApiController {
         return accounts.create(RoleName.ROLE_USER, request);
     }
 
+    @DeleteMapping("/staff/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteStaff(@PathVariable Long id) {
+        accounts.delete(RoleName.ROLE_STAFF, id);
+    }
+
+    @DeleteMapping("/customers/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteCustomer(@PathVariable Long id) {
+        accounts.delete(RoleName.ROLE_USER, id);
+    }
+
     @PutMapping("/staff/{id}")
     public AccountResponse updateStaff(@PathVariable Long id, @Valid @RequestBody AccountUpdateRequest request) {
         return accounts.update(RoleName.ROLE_STAFF, id, request);
