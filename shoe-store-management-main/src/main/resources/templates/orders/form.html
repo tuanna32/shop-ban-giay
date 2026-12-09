@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Tạo Đơn hàng mới')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+<div class="container-fluid">
+    <div class="row">
+        <aside th:replace="~{fragments/layout :: sidebar}"></aside>
+        <main class="col-md-9 ms-sm-auto col-lg-10 px-md-4 py-4">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h3 class="fw-bold mb-0">Tạo Đơn hàng mới</h3>
+                <a th:href="@{/orders}" class="btn btn-outline-secondary">Quay lại</a>
+            </div>
+
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+
+            <form th:action="@{/orders/create}" th:object="${orderRequest}" method="post">
+                <div class="row g-4">
+                    <!-- THÔNG TIN KHÁCH HÀNG -->
+                    <div class="col-lg-5">
+                        <div class="card p-4">
+                            <h5 class="fw-bold mb-3">Thông tin Khách hàng</h5>
+                            <div class="mb-3">
+                                <label class="form-label fw-semibold">Họ tên khách hàng *</label>
+                                <input type="text" th:field="*{customerName}" class="form-control" placeholder="Nguyễn Minh Anh">
+                                <div class="text-danger small" th:errors="*{customerName}"></div>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label fw-semibold">Số điện thoại *</label>
+                                <input type="text" th:field="*{customerPhone}" class="form-control" placeholder="0912345678">
+                                <div class="text-danger small" th:errors="*{customerPhone}"></div>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label fw-semibold">Địa chỉ giao hàng *</label>
+                                <textarea th:field="*{shippingAddress}" rows="2" class="form-control" placeholder="Số nhà, đường, quận/huyện, tỉnh/thành"></textarea>
+                                <div class="text-danger small" th:errors="*{shippingAddress}"></div>
+                            </div>
+                            <div class="mb-0">
+                                <label class="form-label fw-semibold">Ghi chú</label>
+                                <textarea th:field="*{note}" rows="2" class="form-control" placeholder="Giao giờ hành chính..."></textarea>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- CHỌN SẢN PHẨM -->
+                    <div class="col-lg-7">
+                        <div class="card p-4">
+                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                <h5 class="fw-bold mb-0">Chi tiết Sản phẩm</h5>
+                                <button type="button" class="btn btn-sm btn-outline-primary" onclick="addItemRow()">
+                                    <i class="bi bi-plus-circle me-1"></i>Thêm dòng
+                                </button>
+                            </div>
+
+                            <div id="orderItemsContainer">
+                                <div class="row g-2 align-items-end mb-2 order-item-row">
+                                    <div class="col-md-8">
+                                        <label class="form-label small fw-semibold">Chọn giày (Size - Màu - Giá - Tồn kho)</label>
+                                        <select name="items[0].productVariantId" class="form-select form-select-sm variant-select" onchange="recalcTotal()" required>
+                                            <option value="" data-price="0">-- Chọn biến thể sản phẩm --</option>
+                                            <option th:each="v : ${variants}"
+                                                    th:value="${v.id}"
+                                                    th:attr="data-price=${v.price}"
+                                                    th:text="${v.product.name} + ' | Size ' + ${v.size} + ' | ' + ${v.color} + ' | ' + ${#numbers.formatDecimal(v.price, 0, 'COMMA', 0, 'POINT')} + ' đ (Còn: ' + ${v.stockQuantity} + ')'">
+                                            </option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <label class="form-label small fw-semibold">Số lượng</label>
+                                        <input type="number" name="items[0].quantity" value="1" min="1"
+                                               class="form-control form-control-sm qty-input" oninput="recalcTotal()" required>
+                                    </div>
+                                    <div class="col-md-1">
+                                        <button type="button" class="btn btn-sm btn-outline-danger w-100" onclick="removeItemRow(this)" title="Xóa dòng">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <hr>
+                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                <span class="fs-5 fw-semibold">Tạm tính:</span>
+                                <span id="estimatedTotal" class="fs-4 fw-bold text-primary">0 đ</span>
+                            </div>
+                            <button type="submit" class="btn btn-primary w-100 py-2 fw-semibold">
+                                <i class="bi bi-check-circle me-1"></i>Xác nhận Tạo đơn hàng
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </form>
+        </main>
+    </div>
+</div>
+
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+<script>
+    function reindexRows() {
+        const rows = document.querySelectorAll('#orderItemsContainer .order-item-row');
+        rows.forEach((row, idx) => {
+            row.querySelector('.variant-select').setAttribute('name', `items[${idx}].productVariantId`);
+            row.querySelector('.qty-input').setAttribute('name', `items[${idx}].quantity`);
+        });
+    }
+
+    function addItemRow() {
+        const container = document.getElementById('orderItemsContainer');
+        const firstRow = container.querySelector('.order-item-row');
+        const clone = firstRow.cloneNode(true);
+        clone.querySelector('.variant-select').value = '';
+        clone.querySelector('.qty-input').value = '1';
+        container.appendChild(clone);
+        reindexRows();
+        recalcTotal();
+    }
+
+    function removeItemRow(btn) {
+        const container = document.getElementById('orderItemsContainer');
+        if (container.querySelectorAll('.order-item-row').length <= 1) {
+            alert('Đơn hàng cần có ít nhất 1 dòng sản phẩm.');
+            return;
+        }
+        btn.closest('.order-item-row').remove();
+        reindexRows();
+        recalcTotal();
+    }
+
+    function recalcTotal() {
+        let total = 0;
+        document.querySelectorAll('#orderItemsContainer .order-item-row').forEach(row => {
+            const select = row.querySelector('.variant-select');
+            const option = select.options[select.selectedIndex];
+            const price = parseFloat(option ? option.getAttribute('data-price') : 0) || 0;
+            const qty = parseInt(row.querySelector('.qty-input').value) || 0;
+            total += price * qty;
+        });
+        document.getElementById('estimatedTotal').textContent = total.toLocaleString('vi-VN') + ' đ';
+    }
+</script>
+</body>
+</html>

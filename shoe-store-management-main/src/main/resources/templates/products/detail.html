@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Chi tiết Sản phẩm')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+<div class="container-fluid">
+    <div class="row">
+        <aside th:replace="~{fragments/layout :: sidebar}"></aside>
+        <main class="col-md-9 ms-sm-auto col-lg-10 px-md-4 py-4">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h3 class="fw-bold mb-0">Chi tiết Sản phẩm</h3>
+                <div class="d-flex gap-2">
+                    <a sec:authorize="hasRole('ADMIN')" th:href="@{/products/{id}/edit(id=${product.id})}" class="btn btn-warning">
+                        <i class="bi bi-pencil me-1"></i>Sửa thông tin
+                    </a>
+                    <a th:href="@{/products}" class="btn btn-outline-secondary">Quay lại</a>
+                </div>
+            </div>
+
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+
+            <div class="row g-4 mb-4">
+                <div class="col-md-4">
+                    <div class="card p-3">
+                        <img th:src="${product.imageUrl != null and !product.imageUrl.isEmpty()} ? ${product.imageUrl} : 'https://placehold.co/400x300/e2e8f0/475569?text=ShoeStore'"
+                             class="product-detail-img" alt="product">
+                    </div>
+                </div>
+                <div class="col-md-8">
+                    <div class="card p-4 h-100">
+                        <div class="d-flex align-items-center gap-2 mb-2">
+                            <span class="badge bg-dark" th:text="${product.brandName}">Brand</span>
+                            <span class="badge bg-secondary" th:text="${product.categoryName}">Category</span>
+                            <code class="ms-auto" th:text="${product.sku}">SKU</code>
+                        </div>
+                        <h3 class="fw-bold mb-2" th:text="${product.name}">Tên giày</h3>
+                        <p class="text-muted" th:text="${product.description ?: 'Chưa có mô tả chi tiết.'}">Mô tả</p>
+                        <hr>
+                        <div class="row g-3">
+                            <div class="col-sm-4">
+                                <div class="small text-muted">Giá từ</div>
+                                <div class="fs-5 fw-bold text-primary"
+                                     th:text="${#numbers.formatDecimal(product.minPrice, 0, 'COMMA', 0, 'POINT')} + ' đ'">0 đ</div>
+                            </div>
+                            <div class="col-sm-4">
+                                <div class="small text-muted">Tổng tồn kho</div>
+                                <div class="fs-5 fw-bold" th:text="${product.totalStock} + ' đôi'">0 đôi</div>
+                            </div>
+                            <div class="col-sm-4">
+                                <div class="small text-muted">Số biến thể</div>
+                                <div class="fs-5 fw-bold" th:text="${#lists.size(product.variants)}">0</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- DANH SÁCH BIẾN THỂ (SIZE / MÀU / TỒN KHO / GIÁ) -->
+            <div class="card p-4 mb-4">
+                <h5 class="fw-bold mb-3"><i class="bi bi-grid me-2"></i>Danh sách Biến thể (Size - Màu sắc - Tồn kho - Giá)</h5>
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle">
+                        <thead>
+                        <tr>
+                            <th>SKU biến thể</th>
+                            <th>Size</th>
+                            <th>Màu sắc</th>
+                            <th>Giá bán</th>
+                            <th>Tồn kho</th>
+                            <th sec:authorize="hasRole('ADMIN')" class="text-end">Thao tác</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="v : ${product.variants}">
+                            <td><code th:text="${v.variantSku}">VAR-SKU</code></td>
+                            <td><span class="badge bg-light text-dark border" th:text="'Size ' + ${v.size}">Size 40</span></td>
+                            <td th:text="${v.color}">Trắng</td>
+                            <td class="fw-semibold text-primary"
+                                th:text="${#numbers.formatDecimal(v.price, 0, 'COMMA', 0, 'POINT')} + ' đ'">0 đ</td>
+                            <td>
+                                <span class="badge"
+                                      th:classappend="${v.stockQuantity > 5} ? 'text-bg-success' : (${v.stockQuantity > 0} ? 'text-bg-warning' : 'text-bg-danger')"
+                                      th:text="${v.stockQuantity} + ' đôi'">0 đôi</span>
+                            </td>
+                            <td sec:authorize="hasRole('ADMIN')" class="text-end">
+                                <a th:href="@{/products/{pid}/variants/{vid}/edit(pid=${product.id}, vid=${v.id})}"
+                                   class="btn btn-sm btn-outline-warning">Sửa</a>
+                                <form th:action="@{/products/{pid}/variants/{vid}/delete(pid=${product.id}, vid=${v.id})}"
+                                      method="post" class="d-inline"
+                                      onsubmit="return confirm('Xóa mềm biến thể này?');">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">Xóa</button>
+                                </form>
+                            </td>
+                        </tr>
+                        <tr th:if="${#lists.isEmpty(product.variants)}">
+                            <td colspan="6" class="text-center text-muted py-3">Chưa có biến thể nào.</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- FORM THÊM BIẾN THỂ MỚI (CHỈ ADMIN) -->
+            <div sec:authorize="hasRole('ADMIN')" class="card p-4">
+                <h5 class="fw-bold mb-3"><i class="bi bi-plus-circle me-2"></i>Thêm Biến thể mới</h5>
+                <form th:action="@{/products/{id}/variants/add(id=${product.id})}" th:object="${variantRequest}" method="post">
+                    <div class="row g-3">
+                        <div class="col-md-2">
+                            <label class="form-label small fw-semibold">Size *</label>
+                            <input type="text" th:field="*{size}" class="form-control" placeholder="VD: 41" required>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label small fw-semibold">Màu sắc *</label>
+                            <input type="text" th:field="*{color}" class="form-control" placeholder="VD: Đen, Trắng..." required>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label small fw-semibold">Tồn kho *</label>
+                            <input type="number" th:field="*{stockQuantity}" class="form-control" min="0" value="10" required>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label small fw-semibold">Giá bán (VNĐ) *</label>
+                            <input type="number" th:field="*{price}" class="form-control" min="1000" step="10000" placeholder="2500000" required>
+                        </div>
+                        <div class="col-md-2 d-flex align-items-end">
+                            <button type="submit" class="btn btn-success w-100">
+                                <i class="bi bi-plus-lg me-1"></i>Thêm
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </main>
+    </div>
+</div>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

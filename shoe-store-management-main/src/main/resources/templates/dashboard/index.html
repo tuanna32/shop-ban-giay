@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Tổng quan')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<div class="container-fluid">
+    <div class="row">
+        <aside th:replace="~{fragments/layout :: sidebar}"></aside>
+
+        <main class="col-md-9 ms-sm-auto col-lg-10 px-md-4 py-4">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <div>
+                    <h3 class="fw-bold mb-0">Bảng điều khiển</h3>
+                    <p class="text-muted small mb-0">Tổng quan hoạt động kinh doanh cửa hàng bán giày</p>
+                </div>
+                <div class="d-flex gap-2">
+                    <a th:href="@{/orders/new}" class="btn btn-primary btn-sm">
+                        <i class="bi bi-cart-plus me-1"></i>Tạo đơn hàng
+                    </a>
+                    <a sec:authorize="hasRole('ADMIN')" th:href="@{/products/new}" class="btn btn-success btn-sm">
+                        <i class="bi bi-plus-circle me-1"></i>Thêm giày mới
+                    </a>
+                </div>
+            </div>
+
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+
+            <!-- KPI CARDS -->
+            <div class="row g-3 mb-4">
+                <div class="col-sm-6 col-xl-3">
+                    <div class="card stat-card p-3">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <div class="text-muted small">Sản phẩm đang bán</div>
+                                <div class="fs-3 fw-bold" th:text="${stats.totalProducts}">0</div>
+                                <div class="small text-secondary">
+                                    <span th:text="${stats.totalBrands}">0</span> hãng ·
+                                    <span th:text="${stats.totalCategories}">0</span> danh mục
+                                </div>
+                            </div>
+                            <div class="fs-1 text-primary opacity-75"><i class="bi bi-box-seam"></i></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-sm-6 col-xl-3">
+                    <div class="card stat-card p-3">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <div class="text-muted small">Tổng tồn kho</div>
+                                <div class="fs-3 fw-bold" th:text="${stats.totalStock}">0</div>
+                                <div class="small text-secondary">Đôi giày sẵn sàng giao</div>
+                            </div>
+                            <div class="fs-1 text-info opacity-75"><i class="bi bi-stack"></i></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-sm-6 col-xl-3">
+                    <div class="card stat-card p-3">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <div class="text-muted small">Tổng đơn hàng</div>
+                                <div class="fs-3 fw-bold" th:text="${stats.totalOrders}">0</div>
+                                <div class="small text-warning fw-semibold">
+                                    <span th:text="${stats.pendingOrders}">0</span> đơn chờ xác nhận
+                                </div>
+                            </div>
+                            <div class="fs-1 text-warning opacity-75"><i class="bi bi-receipt"></i></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-sm-6 col-xl-3">
+                    <div class="card stat-card p-3">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <div class="text-muted small">Doanh thu (không gồm hủy)</div>
+                                <div class="fs-4 fw-bold text-success"
+                                     th:text="${#numbers.formatDecimal(stats.totalRevenue, 0, 'COMMA', 0, 'POINT')} + ' đ'">0 đ</div>
+                                <div class="small text-secondary">Tính theo đơn hợp lệ</div>
+                            </div>
+                            <div class="fs-1 text-success opacity-75"><i class="bi bi-cash-stack"></i></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row g-4">
+                <!-- RECENT ORDERS -->
+                <div class="col-lg-7">
+                    <div class="card p-3">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <h5 class="fw-bold mb-0">Đơn hàng gần đây</h5>
+                            <a th:href="@{/orders}" class="btn btn-sm btn-outline-primary">Xem tất cả</a>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle mb-0">
+                                <thead>
+                                <tr>
+                                    <th>Mã đơn</th>
+                                    <th>Khách hàng</th>
+                                    <th>Tổng tiền</th>
+                                    <th>Trạng thái</th>
+                                </tr>
+                                </thead>
+                                <tbody>
+                                <tr th:each="o : ${recentOrders}">
+                                    <td>
+                                        <a th:href="@{/orders/{id}(id=${o.id})}" class="fw-semibold text-decoration-none"
+                                           th:text="${o.orderCode}">ORD</a>
+                                    </td>
+                                    <td>
+                                        <div th:text="${o.customerName}">Khách</div>
+                                        <div class="small text-muted" th:text="${o.customerPhone}">090...</div>
+                                    </td>
+                                    <td class="fw-semibold"
+                                        th:text="${#numbers.formatDecimal(o.totalAmount, 0, 'COMMA', 0, 'POINT')} + ' đ'">0 đ</td>
+                                    <td>
+                                        <span class="badge" th:classappend="'text-bg-' + ${o.status.badgeClass}"
+                                              th:text="${o.status.displayName}">Trạng thái</span>
+                                    </td>
+                                </tr>
+                                <tr th:if="${#lists.isEmpty(recentOrders)}">
+                                    <td colspan="4" class="text-center text-muted py-3">Chưa có đơn hàng nào.</td>
+                                </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- RECENT PRODUCTS -->
+                <div class="col-lg-5">
+                    <div class="card p-3">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <h5 class="fw-bold mb-0">Sản phẩm mới nhất</h5>
+                            <a th:href="@{/products}" class="btn btn-sm btn-outline-primary">Xem kho giày</a>
+                        </div>
+                        <div class="list-group list-group-flush">
+                            <a th:each="p : ${recentProducts}" th:href="@{/products/{id}(id=${p.id})}"
+                               class="list-group-item list-group-item-action d-flex justify-content-between align-items-center px-0">
+                                <div>
+                                    <div class="fw-semibold" th:text="${p.name}">Giày</div>
+                                    <div class="small text-muted">
+                                        <span th:text="${p.sku}">SKU</span> ·
+                                        <span th:text="${p.brandName}">Brand</span> ·
+                                        Tồn: <strong th:text="${p.totalStock}">0</strong>
+                                    </div>
+                                </div>
+                                <span class="fw-semibold text-primary"
+                                      th:text="${#numbers.formatDecimal(p.minPrice, 0, 'COMMA', 0, 'POINT')} + ' đ'">0 đ</span>
+                            </a>
+                            <div th:if="${#lists.isEmpty(recentProducts)}" class="text-center text-muted py-3">
+                                Chưa có sản phẩm nào.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

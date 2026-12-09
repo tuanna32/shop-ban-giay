@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Quản lý Sản phẩm (Giày)')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+<div class="container-fluid">
+    <div class="row">
+        <aside th:replace="~{fragments/layout :: sidebar}"></aside>
+        <main class="col-md-9 ms-sm-auto col-lg-10 px-md-4 py-4">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <div>
+                    <h3 class="fw-bold mb-0">Danh sách Sản phẩm (Giày)</h3>
+                    <p class="text-muted small mb-0">
+                        Tìm thấy <strong th:text="${productPage.totalElements}">0</strong> sản phẩm phù hợp
+                    </p>
+                </div>
+                <a sec:authorize="hasRole('ADMIN')" th:href="@{/products/new}" class="btn btn-primary">
+                    <i class="bi bi-plus-lg me-1"></i>Thêm giày mới
+                </a>
+            </div>
+
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+
+            <!-- BỘ LỌC NÂNG CAO (JPA SPECIFICATION) -->
+            <div class="card p-3 mb-4">
+                <form th:action="@{/products}" th:object="${filter}" method="get">
+                    <div class="row g-2">
+                        <div class="col-md-4">
+                            <label class="form-label small fw-semibold mb-1">Tìm theo tên hoặc mã SKU</label>
+                            <input type="text" th:field="*{keyword}" class="form-control form-control-sm"
+                                   placeholder="VD: Air Force, NK-AF1...">
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label small fw-semibold mb-1">Hãng giày</label>
+                            <select th:field="*{brandId}" class="form-select form-select-sm">
+                                <option value="">-- Tất cả --</option>
+                                <option th:each="b : ${brands}" th:value="${b.id}" th:text="${b.name}"></option>
+                            </select>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label small fw-semibold mb-1">Danh mục</label>
+                            <select th:field="*{categoryId}" class="form-select form-select-sm">
+                                <option value="">-- Tất cả --</option>
+                                <option th:each="c : ${categories}" th:value="${c.id}" th:text="${c.name}"></option>
+                            </select>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label small fw-semibold mb-1">Size</label>
+                            <select th:field="*{size}" class="form-select form-select-sm">
+                                <option value="">-- Tất cả --</option>
+                                <option th:each="s : ${sizes}" th:value="${s}" th:text="${s}"></option>
+                            </select>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label small fw-semibold mb-1">Màu sắc</label>
+                            <select th:field="*{color}" class="form-select form-select-sm">
+                                <option value="">-- Tất cả --</option>
+                                <option th:each="col : ${colors}" th:value="${col}" th:text="${col}"></option>
+                            </select>
+                        </div>
+
+                        <div class="col-md-2">
+                            <label class="form-label small fw-semibold mb-1">Giá từ (VNĐ)</label>
+                            <input type="number" th:field="*{minPrice}" class="form-control form-control-sm" placeholder="0" min="0" step="50000">
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label small fw-semibold mb-1">Giá đến (VNĐ)</label>
+                            <input type="number" th:field="*{maxPrice}" class="form-control form-control-sm" placeholder="5000000" min="0" step="50000">
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label small fw-semibold mb-1">Sắp xếp</label>
+                            <select th:field="*{sortBy}" class="form-select form-select-sm">
+                                <option value="newest">Mới nhất</option>
+                                <option value="priceAsc">Giá tăng dần</option>
+                                <option value="priceDesc">Giá giảm dần</option>
+                                <option value="nameAsc">Tên A → Z</option>
+                            </select>
+                        </div>
+                        <div class="col-md-5 d-flex align-items-end justify-content-end gap-2">
+                            <button type="submit" class="btn btn-primary btn-sm px-3">
+                                <i class="bi bi-funnel me-1"></i>Lọc sản phẩm
+                            </button>
+                            <a th:href="@{/products}" class="btn btn-outline-secondary btn-sm">
+                                <i class="bi bi-arrow-counterclockwise me-1"></i>Đặt lại
+                            </a>
+                        </div>
+                    </div>
+                </form>
+            </div>
+
+            <!-- DANH SÁCH SẢN PHẨM -->
+            <div class="card p-3">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle">
+                        <thead>
+                        <tr>
+                            <th>Sản phẩm</th>
+                            <th>Hãng / Danh mục</th>
+                            <th>Size & Màu</th>
+                            <th>Giá bán</th>
+                            <th>Tồn kho</th>
+                            <th class="text-end">Thao tác</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="p : ${productPage.content}">
+                            <td>
+                                <div class="d-flex align-items-center gap-3">
+                                    <img th:src="${p.imageUrl != null and !p.imageUrl.isEmpty()} ? ${p.imageUrl} : 'https://placehold.co/100x100/e2e8f0/475569?text=Shoe'"
+                                         class="product-thumb" alt="shoe">
+                                    <div>
+                                        <a th:href="@{/products/{id}(id=${p.id})}" class="fw-bold text-decoration-none text-dark"
+                                           th:text="${p.name}">Tên giày</a>
+                                        <div class="small text-muted">SKU: <code th:text="${p.sku}">SKU</code></div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td>
+                                <span class="badge bg-dark" th:text="${p.brandName}">Brand</span>
+                                <div class="small text-muted mt-1" th:text="${p.categoryName}">Category</div>
+                            </td>
+                            <td>
+                                <div class="small">
+                                    <strong>Size:</strong>
+                                    <span th:text="${#strings.listJoin(p.sizes, ', ')}">39, 40</span>
+                                </div>
+                                <div class="small text-muted">
+                                    <strong>Màu:</strong>
+                                    <span th:text="${#strings.listJoin(p.colors, ', ')}">Trắng, Đen</span>
+                                </div>
+                            </td>
+                            <td>
+                                <span class="fw-bold text-primary"
+                                      th:text="${#numbers.formatDecimal(p.minPrice, 0, 'COMMA', 0, 'POINT')} + ' đ'">0 đ</span>
+                                <span th:if="${p.maxPrice != null and p.maxPrice.compareTo(p.minPrice) > 0}"
+                                      class="small text-muted d-block">
+                                    đến <span th:text="${#numbers.formatDecimal(p.maxPrice, 0, 'COMMA', 0, 'POINT')} + ' đ'"></span>
+                                </span>
+                            </td>
+                            <td>
+                                <span class="badge"
+                                      th:classappend="${p.totalStock > 10} ? 'text-bg-success' : (${p.totalStock > 0} ? 'text-bg-warning' : 'text-bg-danger')"
+                                      th:text="${p.totalStock} + ' đôi'">0 đôi</span>
+                                <div class="small text-muted" th:text="${p.variantCount} + ' biến thể'">0 biến thể</div>
+                            </td>
+                            <td class="text-end">
+                                <a th:href="@{/products/{id}(id=${p.id})}" class="btn btn-sm btn-outline-info">Chi tiết</a>
+                                <a sec:authorize="hasRole('ADMIN')" th:href="@{/products/{id}/edit(id=${p.id})}"
+                                   class="btn btn-sm btn-outline-warning">Sửa</a>
+                                <form sec:authorize="hasRole('ADMIN')" th:action="@{/products/{id}/delete(id=${p.id})}"
+                                      method="post" class="d-inline"
+                                      onsubmit="return confirm('Xác nhận xóa mềm sản phẩm và toàn bộ biến thể của nó?');">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">Xóa</button>
+                                </form>
+                            </td>
+                        </tr>
+                        <tr th:if="${productPage.empty}">
+                            <td colspan="6" class="text-center text-muted py-5">
+                                <i class="bi bi-inbox fs-2 d-block mb-2"></i>
+                                Không tìm thấy sản phẩm phù hợp với điều kiện lọc.
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- PHÂN TRANG GIỮ NGUYÊN BỘ LỌC -->
+                <nav th:if="${productPage.totalPages > 1}" class="mt-3">
+                    <ul class="pagination justify-content-center mb-0">
+                        <li class="page-item" th:classappend="${productPage.first} ? 'disabled'">
+                            <a class="page-link"
+                               th:href="@{/products(page=${productPage.number - 1}, keyword=${filter.keyword}, brandId=${filter.brandId}, categoryId=${filter.categoryId}, minPrice=${filter.minPrice}, maxPrice=${filter.maxPrice}, size=${filter.size}, color=${filter.color}, sortBy=${filter.sortBy})}">Trước</a>
+                        </li>
+                        <li class="page-item" th:each="i : ${#numbers.sequence(0, productPage.totalPages - 1)}"
+                            th:classappend="${i == productPage.number} ? 'active'">
+                            <a class="page-link"
+                               th:href="@{/products(page=${i}, keyword=${filter.keyword}, brandId=${filter.brandId}, categoryId=${filter.categoryId}, minPrice=${filter.minPrice}, maxPrice=${filter.maxPrice}, size=${filter.size}, color=${filter.color}, sortBy=${filter.sortBy})}"
+                               th:text="${i + 1}">1</a>
+                        </li>
+                        <li class="page-item" th:classappend="${productPage.last} ? 'disabled'">
+                            <a class="page-link"
+                               th:href="@{/products(page=${productPage.number + 1}, keyword=${filter.keyword}, brandId=${filter.brandId}, categoryId=${filter.categoryId}, minPrice=${filter.minPrice}, maxPrice=${filter.maxPrice}, size=${filter.size}, color=${filter.color}, sortBy=${filter.sortBy})}">Sau</a>
+                        </li>
+                    </ul>
+                </nav>
+            </div>
+        </main>
+    </div>
+</div>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

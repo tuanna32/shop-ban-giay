@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+
+<head th:replace="~{fragments/layout :: head('Thông tin khách hàng')}"></head>
+
+<body>
+
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<div class="container-fluid">
+    <div class="row">
+
+        <aside th:replace="~{fragments/layout :: sidebar}"></aside>
+
+        <main class="col-md-9 ms-sm-auto col-lg-10 px-md-4 py-4">
+
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h3 class="fw-bold mb-0"
+                    th:text="${isEdit} ? 'Chỉnh sửa Khách hàng' : 'Thêm Khách hàng mới'">
+                    Khách hàng
+                </h3>
+                <a th:href="@{/customers}" class="btn btn-outline-secondary">
+                    Quay lại
+                </a>
+            </div>
+
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+
+            <div class="card p-4" style="max-width: 760px;">
+                <form th:action="@{/customers/save}"
+                      th:object="${customerRequest}"
+                      method="post">
+
+                    <input type="hidden" th:field="*{id}">
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">
+                            Họ và tên <span class="text-danger">*</span>
+                        </label>
+                        <input type="text"
+                               th:field="*{fullName}"
+                               class="form-control"
+                               maxlength="120"
+                               placeholder="Nhập họ và tên khách hàng">
+                        <div class="text-danger small" th:errors="*{fullName}"></div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">
+                            Số điện thoại <span class="text-danger">*</span>
+                        </label>
+                        <input type="text"
+                               th:field="*{phone}"
+                               class="form-control"
+                               maxlength="20"
+                               placeholder="Nhập số điện thoại">
+                        <div class="text-danger small" th:errors="*{phone}"></div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">
+                            Email
+                        </label>
+                        <input type="email"
+                               th:field="*{email}"
+                               class="form-control"
+                               maxlength="100"
+                               placeholder="example@email.com">
+                        <div class="text-danger small" th:errors="*{email}"></div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">
+                            Địa chỉ
+                        </label>
+                        <input type="text"
+                               th:field="*{address}"
+                               class="form-control"
+                               maxlength="300"
+                               placeholder="Nhập địa chỉ khách hàng">
+                        <div class="text-danger small" th:errors="*{address}"></div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">
+                            Ghi chú
+                        </label>
+                        <textarea th:field="*{note}"
+                                  rows="3"
+                                  class="form-control"
+                                  maxlength="500"
+                                  placeholder="Ghi chú thêm (nếu có)"></textarea>
+                        <div class="text-danger small" th:errors="*{note}"></div>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-save me-1"></i>
+                        Lưu thông tin
+                    </button>
+
+                    <a th:href="@{/customers}" class="btn btn-outline-secondary">
+                        Hủy
+                    </a>
+
+                </form>
+            </div>
+
+        </main>
+    </div>
+</div>
+
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+
+</body>
+</html>

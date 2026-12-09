@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Sửa Biến thể Sản phẩm')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+<div class="container-fluid">
+    <div class="row">
+        <aside th:replace="~{fragments/layout :: sidebar}"></aside>
+        <main class="col-md-9 ms-sm-auto col-lg-10 px-md-4 py-4">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <div>
+                    <h3 class="fw-bold mb-0">Chỉnh sửa Biến thể</h3>
+                    <div class="text-muted small">Sản phẩm: <strong th:text="${product.name}">Product</strong></div>
+                </div>
+                <a th:href="@{/products/{id}(id=${product.id})}" class="btn btn-outline-secondary">Quay lại</a>
+            </div>
+
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+
+            <div class="card p-4" style="max-width: 680px;">
+                <form th:action="@{/products/{pid}/variants/{vid}/update(pid=${product.id}, vid=${variantRequest.id})}"
+                      th:object="${variantRequest}" method="post">
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">SKU biến thể</label>
+                        <input type="text" th:field="*{variantSku}" class="form-control">
+                        <div class="text-danger small" th:errors="*{variantSku}"></div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-semibold">Size *</label>
+                            <input type="text" th:field="*{size}" class="form-control">
+                            <div class="text-danger small" th:errors="*{size}"></div>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-semibold">Màu sắc *</label>
+                            <input type="text" th:field="*{color}" class="form-control">
+                            <div class="text-danger small" th:errors="*{color}"></div>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-semibold">Số lượng tồn kho *</label>
+                            <input type="number" th:field="*{stockQuantity}" class="form-control" min="0">
+                            <div class="text-danger small" th:errors="*{stockQuantity}"></div>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-semibold">Giá bán (VNĐ) *</label>
+                            <input type="number" th:field="*{price}" class="form-control" min="1000" step="10000">
+                            <div class="text-danger small" th:errors="*{price}"></div>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-save me-1"></i>Cập nhật biến thể
+                    </button>
+                </form>
+            </div>
+        </main>
+    </div>
+</div>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>
