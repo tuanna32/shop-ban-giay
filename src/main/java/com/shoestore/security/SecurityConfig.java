@@ -143,7 +143,7 @@ public class SecurityConfig {
                 .requestCache(cache -> cache.requestCache(requestCache))
                 .authenticationProvider(authenticationProvider())
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/login", "/register-user", "/css/**", "/js/**", "/images/**", "/error", "/403").permitAll()
+                        .requestMatchers("/login", "/register-user", "/favicon.ico", "/css/**", "/js/**", "/images/**", "/error", "/403").permitAll()
                         .requestMatchers(HttpMethod.GET, "/accounts/customers").hasAnyRole("ADMIN", "STAFF")
                         .requestMatchers("/register", "/accounts/**").hasRole("ADMIN")
                         .requestMatchers("/shop", "/shop/**").hasAnyRole("USER", "STAFF", "ADMIN")

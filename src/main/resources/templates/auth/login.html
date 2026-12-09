@@ -22,12 +22,12 @@
 
                 <form th:action="@{/login}" method="post">
                     <div class="mb-3">
-                        <label class="form-label fw-semibold">Tên đăng nhập</label>
-                        <input type="text" name="username" class="form-control" placeholder="Nhập username" required autofocus>
+                        <label for="loginUsername" class="form-label fw-semibold">Tên đăng nhập</label>
+                        <input type="text" id="loginUsername" name="username" autocomplete="username" class="form-control" placeholder="Nhập username" required autofocus>
                     </div>
                     <div class="mb-3">
-                        <label class="form-label fw-semibold">Mật khẩu</label>
-                        <input type="password" name="password" class="form-control" placeholder="Nhập mật khẩu" required>
+                        <label for="loginPassword" class="form-label fw-semibold">Mật khẩu</label>
+                        <input type="password" id="loginPassword" name="password" autocomplete="current-password" class="form-control" placeholder="Nhập mật khẩu" required>
                     </div>
                     <button type="submit" class="btn btn-primary w-100 fw-semibold py-2">
                         <i class="bi bi-box-arrow-in-right me-1"></i>Đăng nhập
@@ -37,7 +37,6 @@
                 <div class="text-center mt-3 small">
                     Chưa có tài khoản?
                     <a th:href="@{/register-user}" class="text-decoration-none fw-semibold text-danger">Đăng ký Khách hàng</a>
-                    ·
                 </div>
 
                 <hr class="my-3">

@@ -128,6 +128,17 @@ class AccountWorkflowIntegrationTest {
                 .andExpect(redirectedUrl("/accounts/customers"));
     }
 
+    @Test
+    void faviconDoesNotReplaceSavedAccountPage() throws Exception {
+        var initial = mvc.perform(get("/accounts/customers"))
+                .andExpect(redirectedUrlPattern("**/login")).andReturn();
+        var session = (MockHttpSession) initial.getRequest().getSession(false);
+        mvc.perform(get("/favicon.ico").session(session)).andExpect(status().isNotFound());
+        mvc.perform(post("/login").session(session).with(csrf())
+                        .param("username", "test-admin").param("password", PASSWORD))
+                .andExpect(redirectedUrlPattern("**/accounts/customers?continue"));
+    }
+
     private MockHttpSession login(String username) throws Exception {
         return (MockHttpSession) mvc.perform(post("/login").with(csrf())
                         .param("username", username).param("password", PASSWORD))
