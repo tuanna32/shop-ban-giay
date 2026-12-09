@@ -16,6 +16,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.LinkedHashMap;
 import java.util.Map;
 
 @RestController
@@ -43,11 +44,16 @@ public class OrderApiController {
     }
 
     @PostMapping
-    public ResponseEntity<Map<String, Object>> createOrder(@Valid @RequestBody OrderRequest request,
-                                                           Authentication authentication) {
+    public ResponseEntity<?> createOrder(@Valid @RequestBody OrderRequest request,
+                                       Authentication authentication) {
         Long id = orderService.create(request, authentication.getName());
-        return ResponseEntity.status(HttpStatus.CREATED)
-                .body(Map.of("id", id, "message", "Tạo đơn hàng thành công!"));
+        OrderDetailResponse detail = orderService.getDetail(id);
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("id", detail.getId());
+        body.put("orderCode", detail.getOrderCode());
+        body.put("totalAmount", detail.getTotalAmount());
+        body.put("message", "Tạo đơn hàng thành công!");
+        return ResponseEntity.status(HttpStatus.CREATED).body(body);
     }
 
     @PutMapping("/{id}")
