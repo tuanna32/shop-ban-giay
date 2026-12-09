@@ -1,0 +1,111 @@
+
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+
+<head th:replace="~{fragments/layout :: head('Cảnh báo tồn kho')}"></head>
+
+<body>
+
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<div class="container-fluid">
+    <div class="row">
+
+        <aside th:replace="~{fragments/layout :: sidebar}"></aside>
+
+        <main class="col-md-9 ms-sm-auto col-lg-10 px-md-4 py-4">
+
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <div>
+                    <h3 class="fw-bold mb-1">Cảnh báo tồn kho</h3>
+                    <p class="text-muted mb-0">
+                        Danh sách biến thể giày có tồn kho từ 5 đôi trở xuống.
+                    </p>
+                </div>
+
+                <span class="badge text-bg-danger fs-6"
+                      th:text="${tongSanPhamSapHet} + ' biến thể sắp hết'">
+                </span>
+            </div>
+
+            <div class="card p-3">
+                <div class="table-responsive">
+
+                    <table class="table table-hover align-middle mb-0">
+
+                        <thead class="table-light">
+                        <tr>
+                            <th>STT</th>
+                            <th>Mã sản phẩm</th>
+                            <th>Tên giày</th>
+                            <th>Mã biến thể</th>
+                            <th>Kích cỡ</th>
+                            <th>Màu sắc</th>
+                            <th class="text-center">Số lượng tồn</th>
+                            <th class="text-center">Trạng thái</th>
+                        </tr>
+                        </thead>
+
+                        <tbody>
+
+                        <tr th:each="v, st : ${danhSach}">
+
+                            <td th:text="${st.count}">1</td>
+
+                            <td th:text="${v.product.sku}">SKU</td>
+
+                            <td class="fw-semibold"
+                                th:text="${v.product.name}">
+                                Tên giày
+                            </td>
+
+                            <td th:text="${v.variantSku != null ? v.variantSku : '-'}">
+                                Mã biến thể
+                            </td>
+
+                            <td th:text="${v.size}">Size</td>
+
+                            <td th:text="${v.color}">Màu</td>
+
+                            <td class="text-center fw-bold text-danger"
+                                th:text="${v.stockQuantity}">
+                                0
+                            </td>
+
+                            <td class="text-center">
+
+                                <span th:if="${v.stockQuantity == 0}"
+                                      class="badge text-bg-danger">
+                                    Hết hàng
+                                </span>
+
+                                <span th:if="${v.stockQuantity > 0 and v.stockQuantity <= 5}"
+                                      class="badge text-bg-warning">
+                                    Sắp hết hàng
+                                </span>
+
+                            </td>
+
+                        </tr>
+
+                        <tr th:if="${#lists.isEmpty(danhSach)}">
+                            <td colspan="8" class="text-center text-muted py-4">
+                                <i class="bi bi-check-circle text-success me-1"></i>
+                                Hiện không có biến thể nào sắp hết hàng.
+                            </td>
+                        </tr>
+
+                        </tbody>
+
+                    </table>
+                </div>
+            </div>
+
+        </main>
+    </div>
+</div>
+
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+
+</body>
+</html>
