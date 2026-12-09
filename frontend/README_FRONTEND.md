@@ -12,7 +12,13 @@ Thư mục `frontend/` là ứng dụng **Frontend SPA độc lập** gọi tr�
 ## 2. Danh sách REST API được kết nối
 | Nhóm | Endpoint | Phương thức | Quyền |
 | :--- | :--- | :--- | :--- |
-| Xác thực | `/api/auth/login`, `/api/auth/register`, `/api/auth/me` | `POST`, `GET` | Public / All |
+| Đăng nhập và xem phiên | `/api/auth/login`, `/api/auth/me` | `POST`, `GET` | Công khai / tài khoản đã đăng nhập |
+| Đăng ký khách hàng | `/api/auth/register-user` | `POST` | Công khai |
+| Tạo nhân viên | `/api/auth/register`, `/api/accounts/staff` | `POST` | ADMIN |
+| Danh sách nhân viên | `/api/accounts/staff` | `GET` | ADMIN |
+| Danh sách khách hàng | `/api/accounts/customers` | `GET` | ADMIN, STAFF |
+| Tạo hoặc cập nhật khách hàng, cập nhật nhân viên | `/api/accounts/customers`, `/api/accounts/{staff\|customers}/{id}` | `POST`, `PUT` | ADMIN |
+| Lịch sử đơn cá nhân | `/api/public/orders/mine` | `GET` | USER |
 | Tổng quan | `/api/dashboard/stats` | `GET` | `ADMIN`, `STAFF` |
 | Hãng giày | `/api/brands`, `/api/brands/{id}` | `GET`, `POST`, `PUT`, `DELETE` | Xem: All · Ghi: `ADMIN` |
 | Danh mục | `/api/categories`, `/api/categories/{id}` | `GET`, `POST`, `PUT`, `DELETE` | Xem: All · Ghi: `ADMIN` |

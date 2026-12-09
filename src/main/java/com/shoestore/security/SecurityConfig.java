@@ -18,6 +18,8 @@ import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.access.intercept.AuthorizationFilter;
+import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.security.web.authentication.SavedRequestAwareAuthenticationSuccessHandler;
 import org.springframework.security.web.savedrequest.HttpSessionRequestCache;
 import org.springframework.security.web.savedrequest.SavedRequest;
@@ -78,12 +80,24 @@ public class SecurityConfig {
         http
                 .securityMatcher("/api/**")
                 .cors(Customizer.withDefaults())
-                .csrf(csrf -> csrf.disable())
+                .csrf(csrf -> csrf.requireCsrfProtectionMatcher(request ->
+                        !Set.of("GET", "HEAD", "OPTIONS", "TRACE").contains(request.getMethod())
+                        && (request.getRequestURI().substring(request.getContextPath().length()).startsWith("/api/accounts/")
+                            || request.getRequestURI().substring(request.getContextPath().length()).equals("/api/auth/register"))
+                        && request.getSession(false) != null
+                        && request.getSession(false).getAttribute(
+                                HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY) != null))
+                .addFilterBefore(new AccountSessionFilter(userDetailsService), AuthorizationFilter.class)
                 .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED))
                 .authenticationProvider(authenticationProvider())
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.OPTIONS, "/api/**").permitAll()
-                        .requestMatchers("/api/auth/login", "/api/auth/register", "/api/auth/register-user").permitAll()
+                        .requestMatchers("/api/auth/login", "/api/auth/register-user").permitAll()
+                        .requestMatchers("/api/auth/register", "/api/accounts/staff/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.GET, "/api/accounts/customers").hasAnyRole("ADMIN", "STAFF")
+                        .requestMatchers("/api/accounts/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.GET, "/api/auth/me").hasAnyRole("USER", "STAFF", "ADMIN")
+                        .requestMatchers("/api/public/orders/mine").hasRole("USER")
                         .requestMatchers("/api/public/**").hasAnyRole("USER", "STAFF", "ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/brands/**", "/api/categories/**", "/api/products/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.PUT, "/api/brands/**", "/api/categories/**", "/api/products/**").hasRole("ADMIN")
@@ -125,10 +139,13 @@ public class SecurityConfig {
         adminSuccessHandler.setDefaultTargetUrl("/dashboard");
 
         http
+                .addFilterBefore(new AccountSessionFilter(userDetailsService), AuthorizationFilter.class)
                 .requestCache(cache -> cache.requestCache(requestCache))
                 .authenticationProvider(authenticationProvider())
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/login", "/register", "/register-user", "/css/**", "/js/**", "/images/**", "/error", "/403").permitAll()
+                        .requestMatchers("/login", "/register-user", "/css/**", "/js/**", "/images/**", "/error", "/403").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/accounts/customers").hasAnyRole("ADMIN", "STAFF")
+                        .requestMatchers("/register", "/accounts/**").hasRole("ADMIN")
                         .requestMatchers("/shop", "/shop/**").hasAnyRole("USER", "STAFF", "ADMIN")
                         .requestMatchers("/brands/new", "/brands/save", "/brands/*/edit", "/brands/*/delete").hasRole("ADMIN")
                         .requestMatchers("/categories/new", "/categories/save", "/categories/*/edit", "/categories/*/delete").hasRole("ADMIN")

@@ -36,6 +36,7 @@ public class AuthServiceImpl implements AuthService {
     }
 
     private User registerWithRole(RegisterRequest request, RoleName roleName, String roleDescription) {
+        AuthService.validatePassword(request.getPassword());
         if (!request.getPassword().equals(request.getConfirmPassword())) {
             throw new BusinessException("Mật khẩu xác nhận không khớp.");
         }

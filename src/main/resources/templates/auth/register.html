@@ -53,7 +53,7 @@
                 </form>
 
                 <div class="text-center mt-3 small">
-                    Đã có tài khoản? <a th:href="@{/login}" class="text-decoration-none fw-semibold">Quay lại đăng nhập</a>
+                    Đã có tài khoản? <a th:href="${isCustomerMode} ? @{/login} : @{/dashboard}" class="text-decoration-none fw-semibold">Quay lại đăng nhập</a>
                 </div>
             </div>
         </div>

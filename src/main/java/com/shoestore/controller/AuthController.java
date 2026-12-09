@@ -43,8 +43,8 @@ public class AuthController {
         try {
             authService.registerStaff(request);
             redirectAttributes.addFlashAttribute("successMessage",
-                    "Đăng ký tài khoản nhân viên thành công! Vui lòng đăng nhập.");
-            return "redirect:/login";
+                    "Đã tạo tài khoản nhân viên.");
+            return "redirect:/dashboard";
         } catch (BusinessException ex) {
             model.addAttribute("isCustomerMode", false);
             model.addAttribute("errorMessage", ex.getMessage());

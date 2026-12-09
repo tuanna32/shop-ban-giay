@@ -29,7 +29,7 @@ Dự án xây dựng phần mềm **Quản lý cửa hàng bán giày** áp dụ
 ## 3. Tính năng chính
 
 - **Thiết kế 9 bảng chuẩn hóa + xóa mềm (`is_deleted`):** `roles`, `users`, `user_roles`, `brands`, `categories`, `products`, `product_variants`, `orders`, `order_details`.
-- **Phân quyền & Bảo mật (`Spring Security + BCrypt`):** Hỗ trợ cả Form Login (`/login`) lẫn REST API (`/api/auth/login`, `/api/auth/register`, `/api/auth/me`); phân tách rõ **ADMIN** và **STAFF** (`403 Forbidden`).
+- **Phân quyền & Bảo mật (`Spring Security + BCrypt`):** Hỗ trợ cả Form Login (`/login`) lẫn REST API (`/api/auth/login`, `/api/auth/register`, `/api/auth/me`); phân quyền **ADMIN**, **STAFF** và **USER** theo nghiệp vụ bên dưới.
 - **Full CRUD & Biến thể (Web + REST API):** Quản lý Hãng (`/api/brands`), Danh mục (`/api/categories`), Sản phẩm & Biến thể (`/api/products`, `/api/products/{id}/variants`).
 - **Tìm kiếm & Lọc nâng cao (`JPA Specification`) + Phân trang (`Pageable`):** Tìm theo tên/SKU; lọc đồng thời 7 tiêu chí; sắp xếp mới nhất / giá tăng / giá giảm / tên A–Z.
 - **Quản lý Đơn hàng & Tồn kho tự động (`/api/orders`):** Tự động kiểm tra & trừ tồn kho khi tạo đơn, tự động hoàn kho khi hủy đơn (`@Transactional`).
@@ -41,3 +41,15 @@ Dự án xây dựng phần mềm **Quản lý cửa hàng bán giày** áp dụ
 3. **Chạy Backend trên IntelliJ IDEA:** Mở `pom.xml` dạng Maven Project → Reload Maven → bật Annotation Processing → Run `com.shoestore.ShoeStoreApplication` (chạy ở `http://localhost:8080`).
 4. **Chạy Frontend độc lập:** Mở trực tiếp file **`frontend/index.html`** bằng Chrome/Edge (hoặc Open with Live Server trong VS Code) → chọn nút điền nhanh `admin / 123456` hoặc `staff / 123456` và đăng nhập!
 5. *(Tùy chọn)* Truy cập giao diện Thymeleaf tích hợp tại **http://localhost:8080/login**.
+
+## Nhân viên và khách hàng
+
+| Vai trò | Quyền |
+| --- | --- |
+| ADMIN | Xem, tìm, lọc, tạo và cập nhật tài khoản nhân viên/khách hàng. Có thể khóa, mở khóa và đặt lại mật khẩu qua biểu mẫu chỉnh sửa. |
+| STAFF | Tra cứu danh sách khách hàng và xử lý đơn theo quyền nhân viên hiện có. |
+| USER | Tự đăng ký, đăng nhập cửa hàng, mua hàng và xem lịch sử đơn của tài khoản mình. |
+
+Mở **Nhân viên** hoặc **Khách hàng** ở thanh điều hướng trang quản lý. Trên cửa hàng, biểu tượng hóa đơn mở **Đơn hàng của tôi**. Lịch sử lấy theo tài khoản ghi trên đơn lúc đặt. Đơn cũ thiếu người tạo và đơn do nhân viên nhập không xuất hiện trong lịch sử này.
+
+Chạy `mvn test` để kiểm tra hồi quy, phân quyền, biểu mẫu Thymeleaf và các luồng tích hợp trên H2.

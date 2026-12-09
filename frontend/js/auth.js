@@ -2,14 +2,6 @@
  * Authentication, Role Permissions & Dashboard KPI — Phụ trách: Vũ Công Tùng (PH63936)
  */
 const AuthModule = (() => {
-    function toggleAuthMode(mode) {
-        const isLogin = mode === "login";
-        document.getElementById("loginForm").classList.toggle("d-none", !isLogin);
-        document.getElementById("registerForm").classList.toggle("d-none", isLogin);
-        document.getElementById("tabLoginBtn").classList.toggle("active", isLogin);
-        document.getElementById("tabRegisterBtn").classList.toggle("active", !isLogin);
-    }
-
     function fillDemo(username, password) {
         document.getElementById("loginUsername").value = username;
         document.getElementById("loginPassword").value = password;
@@ -42,35 +34,6 @@ const AuthModule = (() => {
             ApiClient.showToast(err.message, "danger");
         } finally {
             btn.disabled = false;
-        }
-    }
-
-    async function handleRegister(event) {
-        event.preventDefault();
-        const baseUrl = document.getElementById("apiBaseUrlInput").value.trim();
-        if (baseUrl) ApiClient.setBaseUrl(baseUrl);
-
-        const payload = {
-            username: document.getElementById("regUsername").value.trim(),
-            fullName: document.getElementById("regFullName").value.trim(),
-            email: document.getElementById("regEmail").value.trim(),
-            phone: document.getElementById("regPhone").value.trim(),
-            password: document.getElementById("regPassword").value,
-            confirmPassword: document.getElementById("regConfirmPassword").value
-        };
-
-        try {
-            const res = await ApiClient.request("/auth/register", {
-                method: "POST",
-                skipAuth: true,
-                body: JSON.stringify(payload)
-            });
-            ApiClient.showToast(res.message || "Đăng ký thành công! Vui lòng đăng nhập.");
-            document.getElementById("registerForm").reset();
-            toggleAuthMode("login");
-            fillDemo(payload.username, payload.password);
-        } catch (err) {
-            ApiClient.showToast(err.message, "danger");
         }
     }
 
@@ -142,5 +105,5 @@ const AuthModule = (() => {
         }
     }
 
-    return { toggleAuthMode, fillDemo, handleLogin, handleRegister, handleLogout, applyRolePermissions, loadDashboard };
+    return { fillDemo, handleLogin, handleLogout, applyRolePermissions, loadDashboard };
 })();

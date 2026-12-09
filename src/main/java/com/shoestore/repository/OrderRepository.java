@@ -1,7 +1,10 @@
 package com.shoestore.repository;
 
+import com.shoestore.dto.response.CustomerOrderResponse;
 import com.shoestore.entity.Order;
 import com.shoestore.enums.OrderStatus;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Query;
@@ -21,6 +24,13 @@ public interface OrderRepository extends JpaRepository<Order, Long>, JpaSpecific
             "LEFT JOIN FETCH v.product " +
             "WHERE o.id = :id AND o.isDeleted = false")
     Optional<Order> findDetailById(@Param("id") Long id);
+
+    @Query("""
+            select new com.shoestore.dto.response.CustomerOrderResponse(o.orderCode, o.status, o.totalAmount, o.createdAt)
+            from Order o where o.createdBy.id = :customerId and o.isDeleted = false
+            """)
+    Page<CustomerOrderResponse> findCustomerHistory(
+            @Param("customerId") Long customerId, Pageable pageable);
 
     long countByIsDeletedFalse();
 

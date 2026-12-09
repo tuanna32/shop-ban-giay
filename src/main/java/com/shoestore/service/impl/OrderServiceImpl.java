@@ -2,6 +2,7 @@ package com.shoestore.service.impl;
 
 import com.shoestore.dto.request.OrderItemRequest;
 import com.shoestore.dto.request.OrderRequest;
+import com.shoestore.dto.response.CustomerOrderResponse;
 import com.shoestore.dto.response.OrderDetailResponse;
 import com.shoestore.dto.response.OrderItemResponse;
 import com.shoestore.dto.response.OrderSummaryResponse;
@@ -20,6 +21,8 @@ import com.shoestore.specification.OrderSpecification;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -54,6 +57,14 @@ public class OrderServiceImpl implements OrderService {
                         .itemCount(order.getOrderDetails().stream().mapToInt(OrderDetail::getQuantity).sum())
                         .createdAt(order.getCreatedAt())
                         .build());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Page<CustomerOrderResponse> findCustomerHistory(Long customerId, int page) {
+        if (page < 0) throw new BusinessException("Số trang không hợp lệ.");
+        return orderRepository.findCustomerHistory(customerId,
+                PageRequest.of(page, 10, Sort.by(Sort.Direction.DESC, "id")));
     }
 
     @Override

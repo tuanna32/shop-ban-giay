@@ -25,20 +25,6 @@
                 <p class="text-muted small mb-0">Frontend độc lập (HTML/CSS/JS) kết nối Spring Boot REST API</p>
             </div>
 
-            <!-- Tabs Login / Register -->
-            <ul class="nav nav-pills nav-fill mb-4 bg-light p-1 rounded-3">
-                <li class="nav-item">
-                    <button class="nav-link active fw-semibold" id="tabLoginBtn" type="button" onclick="AuthModule.toggleAuthMode('login')">
-                        <i class="bi bi-box-arrow-in-right me-1"></i>Đăng nhập
-                    </button>
-                </li>
-                <li class="nav-item">
-                    <button class="nav-link fw-semibold" id="tabRegisterBtn" type="button" onclick="AuthModule.toggleAuthMode('register')">
-                        <i class="bi bi-person-plus me-1"></i>Đăng ký Staff
-                    </button>
-                </li>
-            </ul>
-
             <!-- Login Form -->
             <form id="loginForm" onsubmit="AuthModule.handleLogin(event)">
                 <div class="mb-3">
@@ -75,38 +61,7 @@
                 </div>
             </form>
 
-            <!-- Register Form -->
-            <form id="registerForm" class="d-none" onsubmit="AuthModule.handleRegister(event)">
-                <div class="mb-2">
-                    <label class="form-label fw-semibold small">Tên đăng nhập *</label>
-                    <input type="text" id="regUsername" class="form-control" required minlength="3" placeholder="vd: staff02">
-                </div>
-                <div class="mb-2">
-                    <label class="form-label fw-semibold small">Họ và tên *</label>
-                    <input type="text" id="regFullName" class="form-control" required placeholder="Nguyễn Văn A">
-                </div>
-                <div class="mb-2">
-                    <label class="form-label fw-semibold small">Email *</label>
-                    <input type="email" id="regEmail" class="form-control" required placeholder="staff02@shoestore.vn">
-                </div>
-                <div class="mb-2">
-                    <label class="form-label fw-semibold small">Số điện thoại</label>
-                    <input type="text" id="regPhone" class="form-control" placeholder="0901234567">
-                </div>
-                <div class="row g-2 mb-3">
-                    <div class="col-6">
-                        <label class="form-label fw-semibold small">Mật khẩu *</label>
-                        <input type="password" id="regPassword" class="form-control" required minlength="6">
-                    </div>
-                    <div class="col-6">
-                        <label class="form-label fw-semibold small">Xác nhận *</label>
-                        <input type="password" id="regConfirmPassword" class="form-control" required minlength="6">
-                    </div>
-                </div>
-                <button type="submit" class="btn btn-success w-100 py-2 fw-semibold">
-                    <i class="bi bi-person-check me-1"></i>Tạo tài khoản nhân viên (STAFF)
-                </button>
-            </form>
+            <a class="btn btn-link w-100 mt-2" href="shop.html">Đến cửa hàng</a>
         </div>
     </div>
 </div>
@@ -138,6 +93,12 @@
             </a>
             <a class="nav-link" href="#" data-tab="orders" onclick="App.switchTab('orders', event)">
                 <i class="bi bi-receipt-cutoff me-2"></i>Quản lý Đơn hàng
+            </a>
+            <a class="nav-link admin-only d-none" href="#" data-tab="staff" onclick="App.switchTab('staff', event)">
+                <i class="bi bi-person-badge me-2" aria-hidden="true"></i>Nhân viên
+            </a>
+            <a class="nav-link" href="#" data-tab="customers" onclick="App.switchTab('customers', event)">
+                <i class="bi bi-people me-2" aria-hidden="true"></i>Khách hàng
             </a>
         </nav>
 
@@ -416,6 +377,55 @@
                     </div>
                 </div>
             </section>
+            <section id="view-accounts" class="view-section d-none" aria-labelledby="accountHeading">
+                <div class="card shadow-sm border-0">
+                    <div class="card-body p-3 p-lg-4">
+                        <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+                            <div>
+                                <h2 class="h5 mb-1" id="accountHeading"></h2>
+                                <p class="text-muted small mb-0" id="accountCount" aria-live="polite"></p>
+                            </div>
+                            <button id="accountCreate" class="btn btn-primary admin-only" type="button">
+                                <i class="bi bi-person-plus me-1" aria-hidden="true"></i>Thêm tài khoản
+                            </button>
+                        </div>
+                        <form id="accountFilters" class="row g-2 mb-3" role="search">
+                            <div class="col-12 col-md">
+                                <label class="visually-hidden" for="accountQuery">Từ khóa</label>
+                                <input id="accountQuery" class="form-control" type="search" maxlength="100"
+                                       placeholder="Tìm theo tên, tài khoản, email hoặc số điện thoại">
+                            </div>
+                            <div class="col-8 col-md-auto">
+                                <label class="visually-hidden" for="accountStatus">Trạng thái</label>
+                                <select id="accountStatus" class="form-select">
+                                    <option value="">Mọi trạng thái</option>
+                                    <option value="true">Đang hoạt động</option>
+                                    <option value="false">Đã khóa</option>
+                                </select>
+                            </div>
+                            <div class="col-4 col-md-auto">
+                                <button class="btn btn-outline-primary w-100" type="submit">Tìm</button>
+                            </div>
+                        </form>
+                        <p id="accountFeedback" class="small mb-2" role="status"></p>
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle mb-0">
+                                <thead class="table-light"><tr>
+                                    <th scope="col">Tài khoản</th><th scope="col">Liên hệ</th>
+                                    <th scope="col">Trạng thái</th><th scope="col">Ngày tạo</th>
+                                    <th scope="col" class="text-end admin-only">Thao tác</th>
+                                </tr></thead>
+                                <tbody id="accountRows"></tbody>
+                            </table>
+                        </div>
+                        <div id="accountPager" class="d-none d-flex justify-content-end align-items-center gap-2 mt-3">
+                            <button id="accountPrev" type="button" class="btn btn-sm btn-outline-secondary">Trước</button>
+                            <span id="accountPage" class="small text-muted"></span>
+                            <button id="accountNext" type="button" class="btn btn-sm btn-outline-secondary">Sau</button>
+                        </div>
+                    </div>
+                </div>
+            </section>
         </main>
     </div>
 </div>
@@ -646,6 +656,58 @@
 <script src="js/brands-categories.js"></script>
 <script src="js/products.js"></script>
 <script src="js/orders.js"></script>
+<div class="modal fade" id="accountModal" tabindex="-1" aria-labelledby="accountModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+        <form id="accountForm" class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title fs-5" id="accountModalTitle"></h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+            </div>
+            <div class="modal-body row g-3">
+                <div id="accountFormError" class="col-12 text-danger small d-none" role="alert"></div>
+                <div class="col-12">
+                    <label for="accountUsername" class="form-label">Tên đăng nhập</label>
+                    <input id="accountUsername" class="form-control" name="username" minlength="3" maxlength="50" autocomplete="off" required>
+                </div>
+                <div class="col-12">
+                    <label for="accountFullName" class="form-label">Họ và tên</label>
+                    <input id="accountFullName" class="form-control" name="fullName" maxlength="100" required>
+                </div>
+                <div class="col-12 col-sm-7">
+                    <label for="accountEmail" class="form-label">Email</label>
+                    <input id="accountEmail" class="form-control" type="email" name="email" maxlength="100" required>
+                </div>
+                <div class="col-12 col-sm-5">
+                    <label for="accountPhone" class="form-label">Số điện thoại</label>
+                    <input id="accountPhone" class="form-control" type="tel" name="phone" maxlength="20">
+                </div>
+                <div class="col-12" id="accountEnabledField">
+                    <label for="accountEnabled" class="form-label">Trạng thái</label>
+                    <select id="accountEnabled" class="form-select" name="enabled">
+                        <option value="true">Đang hoạt động</option>
+                        <option value="false">Đã khóa</option>
+                    </select>
+                </div>
+                <div class="col-12 col-sm-6">
+                    <label for="accountPassword" class="form-label">Mật khẩu</label>
+                    <input id="accountPassword" class="form-control" type="password" name="password"
+                           minlength="6" maxlength="72" autocomplete="new-password" aria-describedby="accountPasswordHint">
+                </div>
+                <div class="col-12 col-sm-6">
+                    <label for="accountConfirm" class="form-label">Xác nhận mật khẩu</label>
+                    <input id="accountConfirm" class="form-control" type="password" name="confirmPassword"
+                           minlength="6" maxlength="72" autocomplete="new-password">
+                </div>
+                <div class="form-text px-2" id="accountPasswordHint"></div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-outline-secondary" data-bs-dismiss="modal" type="button">Hủy</button>
+                <button id="accountSave" class="btn btn-primary" type="submit">Lưu tài khoản</button>
+            </div>
+        </form>
+    </div>
+</div>
+<script src="js/accounts.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

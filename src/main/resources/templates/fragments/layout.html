@@ -64,6 +64,16 @@
                 <i class="bi bi-receipt"></i> Đơn hàng
             </a>
         </li>
+        <li class="nav-item" sec:authorize="hasRole('ADMIN')">
+            <a class="nav-link" th:classappend="${activeMenu == 'staff'} ? 'active'" th:href="@{/accounts/staff}">
+                <i class="bi bi-person-badge"></i> Nhân viên
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" th:classappend="${activeMenu == 'customers'} ? 'active'" th:href="@{/accounts/customers}">
+                <i class="bi bi-people"></i> Khách hàng
+            </a>
+        </li>
     </ul>
     <hr class="border-secondary my-3">
     <div class="small text-secondary px-2">

@@ -7,7 +7,9 @@ const App = (() => {
         products: "Quản lý Sản phẩm & Kho giày",
         brands: "Quản lý Hãng giày (Brands)",
         categories: "Quản lý Danh mục (Categories)",
-        orders: "Quản lý Đơn hàng & Tồn kho"
+        orders: "Quản lý Đơn hàng & Tồn kho",
+        staff: "Quản lý nhân viên",
+        customers: "Quản lý khách hàng"
     };
 
     function escapeHtml(str) {
@@ -67,7 +69,7 @@ const App = (() => {
     function switchTab(tab, event) {
         if (event) event.preventDefault();
         document.querySelectorAll(".view-section").forEach(s => s.classList.add("d-none"));
-        document.getElementById(`view-${tab}`)?.classList.remove("d-none");
+        document.getElementById(`view-${["staff", "customers"].includes(tab) ? "accounts" : tab}`)?.classList.remove("d-none");
         document.querySelectorAll(".sidebar .nav-link").forEach(a => {
             a.classList.toggle("active", a.dataset.tab === tab);
         });
@@ -80,6 +82,7 @@ const App = (() => {
         }
         if (tab === "brands") BrandsCategoriesModule.loadBrands();
         if (tab === "categories") BrandsCategoriesModule.loadCategories();
+        if (tab === "staff" || tab === "customers") AccountsModule.open(tab);
         if (tab === "orders") OrdersModule.loadOrders(0);
     }
 

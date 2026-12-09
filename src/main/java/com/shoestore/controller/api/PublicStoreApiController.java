@@ -2,9 +2,11 @@ package com.shoestore.controller.api;
 
 import com.shoestore.dto.request.OrderRequest;
 import com.shoestore.dto.request.ProductFilterRequest;
+import com.shoestore.dto.response.CustomerOrderResponse;
 import com.shoestore.dto.response.OrderDetailResponse;
 import com.shoestore.dto.response.ProductDetailResponse;
 import com.shoestore.dto.response.ProductSummaryResponse;
+import com.shoestore.security.CustomUserDetails;
 import com.shoestore.service.BrandService;
 import com.shoestore.service.CategoryService;
 import com.shoestore.service.OrderService;
@@ -15,6 +17,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.LinkedHashMap;
@@ -62,6 +65,12 @@ public class PublicStoreApiController {
         res.put("sizes", productService.getAvailableSizes());
         res.put("colors", productService.getAvailableColors());
         return res;
+    }
+
+    @GetMapping("/orders/mine")
+    public Page<CustomerOrderResponse> customerHistory(@AuthenticationPrincipal CustomUserDetails customer,
+                                                       @RequestParam(defaultValue = "0") int page) {
+        return orderService.findCustomerHistory(customer.getId(), page);
     }
 
     @PostMapping("/orders")

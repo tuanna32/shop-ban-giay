@@ -136,6 +136,7 @@ const ShopApp = (() => {
     function showShopApp(user) {
         document.getElementById("shopAuthGate")?.classList.add("d-none");
         document.getElementById("shopMainApp")?.classList.remove("d-none");
+        document.getElementById("shopOrdersButton")?.classList.toggle("d-none", !user?.roles?.includes("ROLE_USER"));
         const label = document.getElementById("shopUserNameLabel");
         if (label && user) label.textContent = user.username || user.fullName || "user";
         updateCartBadges();
@@ -554,6 +555,62 @@ const ShopApp = (() => {
         }
     }
 
+    let orderPage = 0;
+    let historyRequest = 0;
+
+    async function loadOrderHistory(page) {
+        const request = ++historyRequest;
+        const message = document.getElementById("shopOrdersMessage");
+        const table = document.getElementById("shopOrdersTable");
+        const rows = document.getElementById("shopOrdersRows");
+        const pager = document.getElementById("shopOrdersPager");
+        const statuses = {
+            PENDING: "Chờ xác nhận", CONFIRMED: "Đã xác nhận",
+            COMPLETED: "Hoàn thành", CANCELLED: "Đã hủy"
+        };
+        table.classList.add("d-none");
+        pager.classList.add("d-none");
+        rows.replaceChildren();
+        message.textContent = "Đang tải đơn hàng…";
+        try {
+            const result = await apiFetch(API_PUBLIC, `/orders/mine?page=${page}`);
+            if (!result || request !== historyRequest) return;
+            if (!result.content.length && page > 0 && result.totalPages <= page) {
+                await loadOrderHistory(Math.max(0, result.totalPages - 1));
+                return;
+            }
+            orderPage = result.number;
+            message.textContent = result.content.length ? "" : "Bạn chưa có đơn hàng.";
+            for (const order of result.content) {
+                const row = rows.insertRow();
+                row.insertCell().textContent = order.orderCode;
+                row.insertCell().textContent = order.createdAt
+                    ? new Date(order.createdAt).toLocaleDateString("vi-VN") : "—";
+                row.insertCell().textContent = statuses[order.status] || order.status;
+                const total = row.insertCell();
+                total.className = "text-end text-nowrap fw-semibold";
+                total.textContent = formatVnd(order.totalAmount);
+            }
+            table.classList.toggle("d-none", !result.content.length);
+            pager.classList.toggle("d-none", result.totalPages <= 1);
+            document.getElementById("shopOrdersPage").textContent = `Trang ${orderPage + 1} / ${result.totalPages}`;
+            document.getElementById("shopOrdersPrev").disabled = result.first;
+            document.getElementById("shopOrdersNext").disabled = result.last;
+        } catch (error) {
+            if (request === historyRequest) message.textContent = error.message;
+        }
+    }
+
+    function openOrderHistory() {
+        bootstrap.Modal.getOrCreateInstance(document.getElementById("shopOrdersModal")).show();
+        loadOrderHistory(0);
+    }
+
+    function changeOrderPage(delta) {
+        loadOrderHistory(Math.max(0, orderPage + delta));
+    }
+
+
     async function init() {
         updateCartBadges();
         if (IS_SPRING_ORIGIN) {
@@ -583,6 +640,7 @@ const ShopApp = (() => {
         toggleAuthMode, fillUserDemo, handleLogin, handleRegisterUser, handleLogout,
         selectCategory, changeSort, searchSubmit, loadProducts, resetFilters,
         openProductModal, pickVariant, addToCartFromModal,
-        openCart, updateCartQty, removeCartItem, openCheckout, submitCheckout
+        openCart, updateCartQty, removeCartItem, openCheckout, submitCheckout,
+        openOrderHistory, changeOrderPage
     };
 })();

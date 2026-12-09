@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(${title})}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+<div class="container-fluid"><div class="row">
+    <aside th:replace="~{fragments/layout :: sidebar}"></aside>
+    <main class="col-md-9 col-lg-10 px-md-4 py-4" th:with="editing=${accountId != null}">
+        <a class="btn btn-sm btn-outline-secondary mb-3" th:href="@{/accounts/{group}(group=${group})}"
+           th:text="|← ${title}|"></a>
+        <div class="card border-0 shadow-sm mx-auto" style="max-width: 44rem"><div class="card-body p-3 p-lg-4">
+            <h1 class="h4 mb-4" th:text="${editing ? 'Chỉnh sửa tài khoản' : 'Thêm tài khoản'}"></h1>
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+            <form method="post" class="row g-3" th:object="${account}"
+                  th:action="${editing} ? @{/accounts/{group}/{id}/edit(group=${group},id=${accountId})} : @{/accounts/{group}/new(group=${group})}">
+                <ul class="alert alert-danger list-unstyled mb-0" role="alert"
+                    th:if="${#fields.hasAnyErrors()}">
+                    <li th:each="error : ${#fields.allErrors()}" th:text="${error}"></li>
+                </ul>
+                <div class="col-12">
+                    <label for="username" class="form-label">Tên đăng nhập</label>
+                    <input th:unless="${editing}" id="username" name="username" th:value="${account.username}"
+                           class="form-control" required minlength="3" maxlength="50">
+                    <input th:if="${editing}" id="username" class="form-control" th:value="${username}" readonly>
+                </div>
+                <div class="col-12">
+                    <label for="fullName" class="form-label">Họ và tên</label>
+                    <input id="fullName" name="fullName" th:value="${account.fullName}" class="form-control" required maxlength="100">
+                </div>
+                <div class="col-sm-7">
+                    <label for="email" class="form-label">Email</label>
+                    <input id="email" name="email" th:value="${account.email}" type="email" class="form-control" required maxlength="100">
+                </div>
+                <div class="col-sm-5">
+                    <label for="phone" class="form-label">Số điện thoại</label>
+                    <input id="phone" name="phone" th:value="${account.phone}" type="tel" class="form-control" maxlength="20">
+                </div>
+                <div class="col-12" th:if="${editing}">
+                    <label for="enabled" class="form-label">Trạng thái</label>
+                    <select id="enabled" name="enabled" class="form-select" required>
+                        <option value="true" th:selected="${account.enabled == true}">Đang hoạt động</option>
+                        <option value="false" th:selected="${account.enabled == false}">Đã khóa</option>
+                    </select>
+                </div>
+                <div class="col-sm-6">
+                    <label for="password" class="form-label">Mật khẩu</label>
+                    <input id="password" name="password" type="password" class="form-control" minlength="6" maxlength="72"
+                           th:required="${!editing}" autocomplete="new-password" aria-describedby="passwordHint">
+                </div>
+                <div class="col-sm-6">
+                    <label for="confirmPassword" class="form-label">Xác nhận mật khẩu</label>
+                    <input id="confirmPassword" name="confirmPassword" type="password" class="form-control"
+                           minlength="6" maxlength="72" th:required="${!editing}" autocomplete="new-password">
+                </div>
+                <p id="passwordHint" class="form-text mt-2 mb-0"
+                   th:text="${editing ? 'Để trống hai ô mật khẩu nếu muốn giữ mật khẩu hiện tại.' : 'Mật khẩu cần ít nhất 6 ký tự và tối đa 72 byte.'}"></p>
+                <div class="col-12 text-end">
+                    <button type="submit" class="btn btn-primary">Lưu tài khoản</button>
+                </div>
+            </form>
+        </div></div>
+    </main>
+</div></div>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

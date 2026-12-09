@@ -25,6 +25,7 @@ public class RegisterRequest {
 
     @NotBlank(message = "Email không được để trống")
     @Email(message = "Email không đúng định dạng")
+    @Size(max = 100, message = "Email tối đa 100 ký tự")
     private String email;
 
     @Size(max = 20, message = "Số điện thoại tối đa 20 ký tự")

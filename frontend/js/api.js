@@ -50,7 +50,7 @@ const ApiClient = (() => {
 
         let res;
         try {
-            res = await fetch(`${getBaseUrl()}${path}`, { ...options, headers });
+            res = await fetch(`${getBaseUrl()}${path}`, { credentials: "omit", ...options, headers });
         } catch (err) {
             throw new Error("Không thể kết nối Backend API (" + getBaseUrl() + "). Hãy chắc chắn Spring Boot đang chạy ở cổng 8080!");
         }
