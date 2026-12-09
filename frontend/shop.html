@@ -102,13 +102,13 @@
             <span class="sh-brand-text">SHOESTORE</span>
         </a>
 
-        <button class="navbar-toggler border-secondary text-white" type="button" data-bs-toggle="collapse" data-bs-target="#shNavMenu">
+        <button class="navbar-toggler border-secondary text-white" type="button" data-bs-toggle="collapse" data-bs-target="#shNavMenu" aria-controls="shNavMenu" aria-expanded="false" aria-label="Mở menu">
             <i class="bi bi-list fs-4"></i>
         </button>
 
         <div class="collapse navbar-collapse" id="shNavMenu">
             <ul class="navbar-nav me-auto mb-2 mb-lg-0">
-                <li class="nav-item"><a class="nav-link active" href="#top">Trang chủ</a></li>
+                <li class="nav-item"><a class="nav-link active" href="#catalogSection">Sản phẩm</a></li>
                 <li class="nav-item"><a class="nav-link" href="#" onclick="event.preventDefault(); ShopApp.openCart()">Giỏ hàng</a></li>
                 <li class="nav-item"><a class="nav-link" href="#" onclick="event.preventDefault(); ShopApp.openCheckout()">Thanh toán</a></li>
             </ul>
@@ -121,7 +121,6 @@
                 <span class="text-white small d-none d-md-inline px-2">
                     <i class="bi bi-person-circle text-warning me-1"></i>
                     <strong id="shopUserNameLabel">user</strong>
-                    <span class="badge bg-danger ms-1">USER</span>
                 </span>
                 <button type="button" class="btn btn-outline-light btn-sm fw-semibold" onclick="ShopApp.handleLogout()">
                     <i class="bi bi-box-arrow-right me-1"></i>Đăng xuất
@@ -131,54 +130,48 @@
     </div>
 </nav>
 
-<main id="top" class="container py-4">
-    <section class="sh-hero mb-4">
-        <div class="row align-items-center g-4">
-            <div class="col-lg-7">
-                <span class="sh-hero-pill mb-3">BỘ SƯU TẬP MỚI 2026</span>
-                <h1 class="sh-hero-title mt-3 mb-3">
-                    Bứt Tốc Mọi Giới Hạn Cùng<br>ShoeStore Chính Hãng
-                </h1>
-                <p class="sh-hero-desc mb-4">
-                    Khám phá các dòng giày chạy bộ, bóng rổ, tập gym và sneaker thời trang mới nhất với mức giá ưu đãi cùng giao hàng nhanh toàn quốc.
-                </p>
-                <div class="d-flex flex-wrap gap-3">
-                    <a href="#catalogSection" class="btn btn-hero-buy">
-                        <i class="bi bi-lightning-charge-fill me-1"></i>Mua ngay
-                    </a>
-                    <button type="button" class="btn btn-hero-cart" onclick="ShopApp.openCart()">
-                        Xem giỏ hàng (<span id="heroCartCount">0</span>)
-                    </button>
-                </div>
+<main id="top" class="container sh-store-main">
+    <section class="sh-hero" aria-labelledby="shopHeroTitle">
+        <div class="sh-hero-copy">
+            <h1 id="shopHeroTitle" class="sh-hero-title">Tìm đôi giày<br><span>hợp bước bạn.</span></h1>
+            <p class="sh-hero-desc">
+                Từ sneaker đi mỗi ngày đến giày chạy bộ và bóng rổ, tìm kiểu dáng và kích cỡ phù hợp với bạn.
+            </p>
+            <div class="d-flex flex-wrap gap-2 gap-sm-3">
+                <a href="#catalogSection" class="btn btn-hero-buy">
+                    Khám phá giày <i class="bi bi-arrow-down-right ms-2" aria-hidden="true"></i>
+                </a>
+                <button type="button" class="btn btn-hero-cart" onclick="ShopApp.openCart()">
+                    Giỏ hàng <span class="sh-hero-cart-count" id="heroCartCount">0</span>
+                </button>
             </div>
-            <div class="col-lg-5">
-                <div class="sh-hero-showcase">
-                    <img src="https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=900"
-                         alt="Nike Red Sneaker Showcase"
-                         onerror="this.src='https://images.unsplash.com/photo-1600269452121-4f2416e55c28?w=800'">
-                </div>
-            </div>
+        </div>
+        <div class="sh-hero-showcase">
+            <img src="https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=1280&amp;auto=format&amp;fit=crop"
+                 alt="Giày thể thao màu đỏ" fetchpriority="high"
+                 onerror="this.onerror=null;this.src='https://images.unsplash.com/photo-1600269452121-4f2416e55c28?w=900'">
         </div>
     </section>
 
-    <section id="catalogSection" class="sh-filter-card mb-4">
+    <section id="catalogSection" class="sh-filter-card" aria-labelledby="shopCatalogTitle">
+        <h2 id="shopCatalogTitle" class="sh-catalog-title">Khám phá bộ sưu tập</h2>
         <div class="row g-3 align-items-center mb-3">
             <div class="col-lg-7">
-                <form class="input-group" onsubmit="ShopApp.searchSubmit(event)">
+                <form class="input-group" role="search" onsubmit="ShopApp.searchSubmit(event)">
                     <span class="input-group-text bg-white border-end-0 text-muted"><i class="bi bi-search"></i></span>
-                    <input type="text" id="shopSearchInput" class="form-control border-start-0 sh-search-input"
+                    <input type="search" id="shopSearchInput" aria-label="Tìm sản phẩm" class="form-control border-start-0 sh-search-input"
                            placeholder="Tìm theo tên giày, mã SKU, mô tả...">
                     <button type="submit" class="btn sh-search-btn">Tìm kiếm</button>
                 </form>
             </div>
             <div class="col-lg-5 d-flex flex-wrap justify-content-lg-end align-items-center gap-3">
-                <select id="shopSortSelect" class="form-select form-select-sm" style="width: 170px;" onchange="ShopApp.changeSort(this.value)">
+                <select id="shopSortSelect" aria-label="Sắp xếp sản phẩm" class="form-select form-select-sm" style="width: 170px;" onchange="ShopApp.changeSort(this.value)">
                     <option value="newest">Sắp xếp: Mới nhất</option>
                     <option value="priceAsc">Giá tăng dần</option>
                     <option value="priceDesc">Giá giảm dần</option>
                     <option value="nameAsc">Tên A → Z</option>
                 </select>
-                <span class="text-muted small" id="productCountLabel">Hiển thị <strong>0</strong> sản phẩm</span>
+                <span class="text-muted small" id="productCountLabel" aria-live="polite">Hiển thị <strong>0</strong> sản phẩm</span>
             </div>
         </div>
         <div class="d-flex flex-wrap align-items-center gap-2 pt-2 border-top" id="categoryPills">
@@ -188,7 +181,7 @@
     </section>
 
     <section class="mb-5">
-        <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-4" id="productGrid"></div>
+        <div class="row row-cols-1 row-cols-sm-2 row-cols-xl-4 row-cols-lg-3 g-3 g-xl-4" id="productGrid"></div>
         <nav class="mt-4 d-flex justify-content-center">
             <ul class="pagination" id="shopPagination"></ul>
         </nav>
@@ -199,9 +192,9 @@
     <div class="container d-flex flex-wrap justify-content-between align-items-center gap-2">
         <div>
             <span class="sh-logo-badge me-2">SS</span>
-            <strong class="text-white">SHOESTORE</strong> — Hệ thống Quản lý Cửa hàng Bán Giày (Nhóm 5)
+            <strong class="text-white">SHOESTORE</strong>
         </div>
-        <div>Spring Boot 3 + SQL Server + Bootstrap 5</div>
+        <a class="sh-footer-link" href="#top">Về đầu trang <i class="bi bi-arrow-up" aria-hidden="true"></i></a>
     </div>
 </footer>
 </div>
@@ -251,7 +244,7 @@
 <div class="offcanvas offcanvas-end" tabindex="-1" id="cartOffcanvas">
     <div class="offcanvas-header bg-dark text-white">
         <h5 class="offcanvas-title fw-bold"><i class="bi bi-bag-check me-2 text-warning"></i>Giỏ hàng của bạn</h5>
-        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas"></button>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas" aria-label="Đóng giỏ hàng"></button>
     </div>
     <div class="offcanvas-body d-flex flex-column">
         <div id="cartItemsList" class="flex-grow-1 overflow-auto"></div>
