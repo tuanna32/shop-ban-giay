@@ -3,11 +3,11 @@
  * Yêu cầu đăng nhập User trước khi xem sản phẩm & đặt hàng; không chứa link chuyển sang Admin.
  */
 const ShopApp = (() => {
-    const IS_SPRING_ORIGIN = window.location.origin.startsWith("http://localhost:8080")
-        || window.location.origin.startsWith("http://127.0.0.1:8080");
-    const ORIGIN_API = IS_SPRING_ORIGIN ? "" : "http://localhost:8080";
-    const API_PUBLIC = `${ORIGIN_API}/api/public`;
-    const API_AUTH = `${ORIGIN_API}/api/auth`;
+    const serverApi = document.querySelector('meta[name="shoestore-api-base"]')?.content;
+    const IS_SPRING_ORIGIN = Boolean(serverApi);
+    const apiBase = (serverApi || localStorage.getItem("shoestore_api_base") || "http://localhost:8080/api").replace(/\/+$/, "");
+    const API_PUBLIC = `${apiBase}/public`;
+    const API_AUTH = `${apiBase}/auth`;
     const CART_KEY = "shoestore_shop_cart_v1";
     const AUTH_KEY = "shoestore_shop_auth_v1";
     const USER_KEY = "shoestore_shop_user_v1";
@@ -106,7 +106,7 @@ const ShopApp = (() => {
                 credentials: IS_SPRING_ORIGIN ? "same-origin" : "omit"
             });
         } catch {
-            throw new Error("Không kết nối được Backend Spring Boot (http://localhost:8080). Hãy chắc chắn ShoeStoreApplication đang chạy!");
+            throw new Error("Không thể kết nối đến cửa hàng. Vui lòng thử lại.");
         }
         const txt = await res.text();
         let data = null;
@@ -114,7 +114,7 @@ const ShopApp = (() => {
         if (!res.ok) {
             if (res.status === 401 && !options.skipAuth) {
                 if (IS_SPRING_ORIGIN) {
-                    window.location.href = "/login";
+                    window.location.href = apiBase.replace(/\/api$/, "") + "/login";
                     return;
                 } else {
                     localStorage.removeItem(AUTH_KEY);
