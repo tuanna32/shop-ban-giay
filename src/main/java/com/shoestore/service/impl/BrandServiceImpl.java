@@ -49,7 +49,7 @@ public class BrandServiceImpl implements BrandService {
     @Transactional
     public Brand create(BrandRequest request) {
         String name = request.getName().trim();
-        if (brandRepository.existsByNameIgnoreCaseAndIsDeletedFalse(name)) {
+        if (brandRepository.existsByNameIgnoreCase(name)) {
             throw new BusinessException("Tên hãng '" + name + "' đã tồn tại.");
         }
         Brand brand = Brand.builder()
@@ -65,7 +65,7 @@ public class BrandServiceImpl implements BrandService {
     public Brand update(Long id, BrandRequest request) {
         Brand brand = findById(id);
         String name = request.getName().trim();
-        if (brandRepository.existsByNameIgnoreCaseAndIdNotAndIsDeletedFalse(name, id)) {
+        if (brandRepository.existsByNameIgnoreCaseAndIdNot(name, id)) {
             throw new BusinessException("Tên hãng '" + name + "' đã tồn tại.");
         }
         brand.setName(name);

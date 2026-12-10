@@ -17,6 +17,27 @@ import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.web.servlet.MockMvc;
 
+import com.shoestore.dto.request.OrderItemRequest;
+import com.shoestore.dto.request.OrderRequest;
+import com.shoestore.entity.Brand;
+import com.shoestore.entity.Category;
+import com.shoestore.entity.Product;
+import com.shoestore.entity.ProductVariant;
+import com.shoestore.enums.OrderStatus;
+import com.shoestore.exception.BusinessException;
+import com.shoestore.repository.BrandRepository;
+import com.shoestore.repository.CategoryRepository;
+import com.shoestore.repository.ProductRepository;
+import com.shoestore.repository.ProductVariantRepository;
+import com.shoestore.service.OrderService;
+import java.math.BigDecimal;
+import java.util.List;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+
+import static org.assertj.core.api.Assertions.assertThat;
 import java.util.Set;
 
 import static org.hamcrest.Matchers.containsString;
@@ -44,6 +65,11 @@ class AccountWorkflowIntegrationTest {
     @Autowired RoleRepository roles;
     @Autowired OrderRepository orders;
     @Autowired PasswordEncoder encoder;
+    @Autowired BrandRepository brands;
+    @Autowired CategoryRepository categories;
+    @Autowired ProductRepository products;
+    @Autowired ProductVariantRepository variants;
+    @Autowired OrderService orderService;
     private User employee;
     private User owner;
     private User other;
@@ -186,6 +212,100 @@ class AccountWorkflowIntegrationTest {
                 .andExpect(status().isUnauthorized());
         org.assertj.core.api.Assertions.assertThat(orders.findAll())
                 .anyMatch(order -> order.getOrderCode().equals("ORDER-RETAINED"));
+    }
+
+    @Test
+    void adminCanRenderAllManagementSections() throws Exception {
+        var session = login("test-admin");
+        for (String path : List.of("/dashboard", "/products", "/products/new", "/brands", "/brands/new",
+                "/categories", "/categories/new", "/orders", "/orders/new", "/accounts/staff", "/accounts/customers")) {
+            mvc.perform(get(path).session(session)).andExpect(status().isOk());
+        }
+    }
+
+    @Test
+    void adminVariantEditKeepsCorrectUrlAndRejectsWrongProduct() throws Exception {
+        var first = createVariant("ADMIN-VARIANT-A");
+        var second = createVariant("ADMIN-VARIANT-B");
+        var session = login("test-admin");
+        String correct = "/products/" + first.getProduct().getId() + "/variants/" + first.getId();
+        String wrong = "/products/" + second.getProduct().getId() + "/variants/" + first.getId();
+        mvc.perform(get(correct + "/edit").session(session)).andExpect(status().isOk());
+        mvc.perform(post(correct + "/update").session(session).with(csrf()))
+                .andExpect(status().isOk()).andExpect(content().string(containsString(correct + "/update")));
+        mvc.perform(get(wrong + "/edit").session(session)).andExpect(status().isNotFound());
+        mvc.perform(post(wrong + "/delete").session(session).with(csrf())).andExpect(status().isNotFound());
+        assertThat(variants.findById(first.getId()).orElseThrow().getIsDeleted()).isFalse();
+    }
+
+    @Test
+    void orderStatusRejectsInvalidInputWith400() throws Exception {
+        var admin = httpBasic("test-admin", PASSWORD);
+        for (String body : List.of("{}", "{\"status\":\"UNKNOWN\"}")) {
+            mvc.perform(patch("/api/orders/1/status").with(admin).contentType("application/json").content(body))
+                    .andExpect(status().isBadRequest()).andExpect(jsonPath("$.error").exists());
+        }
+    }
+
+    @Test
+    void concurrentOrdersDoNotOversellAndRepeatedCancellationRestocksOnce() throws Exception {
+        var variant = createVariant("ADMIN-STOCK");
+        var buyer = createUser("stock-qa-buyer", RoleName.ROLE_USER);
+        var request = new OrderRequest();
+        request.setCustomerName("Khách QA");
+        request.setCustomerPhone("0000000000");
+        request.setShippingAddress("Địa chỉ QA");
+        var line = new OrderItemRequest();
+        line.setProductVariantId(variant.getId());
+        line.setQuantity(1);
+        request.setItems(List.of(line));
+
+        var executor = Executors.newFixedThreadPool(2);
+        var start = new CountDownLatch(1);
+        try {
+            Callable<Long> attempt = () -> {
+                if (!start.await(10, TimeUnit.SECONDS)) throw new IllegalStateException("QA start timed out");
+                try {
+                    return orderService.create(request, buyer.getUsername());
+                } catch (BusinessException insufficientStock) {
+                    return -1L;
+                }
+            };
+            var first = executor.submit(attempt);
+            var second = executor.submit(attempt);
+            start.countDown();
+            long firstId = first.get(15, TimeUnit.SECONDS);
+            long secondId = second.get(15, TimeUnit.SECONDS);
+            assertThat(List.of(firstId, secondId)).contains(-1L);
+            long orderId = Math.max(firstId, secondId);
+            assertThat(orderId).isPositive();
+            assertThat(variants.findById(variant.getId()).orElseThrow().getStockQuantity()).isZero();
+            var cancelA = executor.submit(() -> orderService.updateStatus(orderId, OrderStatus.CANCELLED));
+            var cancelB = executor.submit(() -> orderService.updateStatus(orderId, OrderStatus.CANCELLED));
+            cancelA.get(15, TimeUnit.SECONDS);
+            cancelB.get(15, TimeUnit.SECONDS);
+            assertThat(variants.findById(variant.getId()).orElseThrow().getStockQuantity()).isEqualTo(1);
+        } finally {
+            executor.shutdownNow();
+        }
+    }
+
+    @Test
+    void adminGetsValidationForNameReservedBySoftDeletedBrand() throws Exception {
+        Brand removed = Brand.builder().name("Archived QA Brand").build();
+        removed.setIsDeleted(true);
+        brands.save(removed);
+        mvc.perform(post("/api/brands").with(httpBasic("test-admin", PASSWORD))
+                        .contentType("application/json").content("{\"name\":\"Archived QA Brand\"}"))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.error").exists());
+    }
+
+    private ProductVariant createVariant(String sku) {
+        Brand brand = brands.save(Brand.builder().name(sku).build());
+        Category category = categories.save(Category.builder().name(sku).build());
+        Product product = products.save(Product.builder().name(sku).sku(sku).brand(brand).category(category).build());
+        return variants.save(ProductVariant.builder().product(product).variantSku(sku + "-42")
+                .size("42").color("Đen").price(BigDecimal.valueOf(100000)).stockQuantity(1).build());
     }
 
     private MockHttpSession login(String username) throws Exception {

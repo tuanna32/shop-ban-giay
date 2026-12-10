@@ -3,6 +3,8 @@ package com.shoestore.repository;
 import com.shoestore.dto.response.CustomerOrderResponse;
 import com.shoestore.entity.Order;
 import com.shoestore.enums.OrderStatus;
+import jakarta.persistence.LockModeType;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -16,6 +18,10 @@ import java.util.Optional;
 public interface OrderRepository extends JpaRepository<Order, Long>, JpaSpecificationExecutor<Order> {
 
     Optional<Order> findByIdAndIsDeletedFalse(Long id);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select o from Order o where o.id = :id and o.isDeleted = false")
+    Optional<Order> findForUpdate(@Param("id") Long id);
 
     @Query("SELECT DISTINCT o FROM Order o " +
             "LEFT JOIN FETCH o.createdBy " +

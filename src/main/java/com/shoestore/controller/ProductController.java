@@ -5,6 +5,7 @@ import com.shoestore.dto.request.ProductRequest;
 import com.shoestore.dto.request.ProductVariantRequest;
 import com.shoestore.dto.response.ProductSummaryResponse;
 import com.shoestore.exception.BusinessException;
+import com.shoestore.exception.ResourceNotFoundException;
 import com.shoestore.service.BrandService;
 import com.shoestore.service.CategoryService;
 import com.shoestore.service.ProductService;
@@ -142,7 +143,7 @@ public class ProductController {
                                   Model model) {
         model.addAttribute("activeMenu", "products");
         model.addAttribute("product", productService.getDetail(productId));
-        model.addAttribute("variantRequest", productService.getVariantForEdit(variantId));
+        model.addAttribute("variantRequest", variantInProduct(productId, variantId));
         return "products/variant-form";
     }
 
@@ -154,6 +155,8 @@ public class ProductController {
                                 BindingResult bindingResult,
                                 Model model,
                                 RedirectAttributes redirectAttributes) {
+        variantInProduct(productId, variantId);
+        request.setId(variantId);
         if (bindingResult.hasErrors()) {
             model.addAttribute("activeMenu", "products");
             model.addAttribute("product", productService.getDetail(productId));
@@ -176,8 +179,17 @@ public class ProductController {
     public String deleteVariant(@PathVariable Long productId,
                                 @PathVariable Long variantId,
                                 RedirectAttributes redirectAttributes) {
+        variantInProduct(productId, variantId);
         productService.softDeleteVariant(variantId);
         redirectAttributes.addFlashAttribute("successMessage", "Đã xóa mềm biến thể thành công!");
         return "redirect:/products/" + productId;
+    }
+
+    private ProductVariantRequest variantInProduct(Long productId, Long variantId) {
+        ProductVariantRequest variant = productService.getVariantForEdit(variantId);
+        if (!productId.equals(variant.getProductId())) {
+            throw new ResourceNotFoundException("Biến thể không thuộc sản phẩm này.");
+        }
+        return variant;
     }
 }

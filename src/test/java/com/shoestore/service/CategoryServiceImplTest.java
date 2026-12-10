@@ -96,7 +96,7 @@ class CategoryServiceImplTest {
         req.setName("  Giày Tây  ");
         req.setDescription("Lịch lãm công sở");
 
-        when(categoryRepository.existsByNameIgnoreCaseAndIsDeletedFalse("Giày Tây")).thenReturn(false);
+        when(categoryRepository.existsByNameIgnoreCase("Giày Tây")).thenReturn(false);
         when(categoryRepository.save(any(Category.class))).thenAnswer(inv -> inv.getArgument(0));
 
         Category created = categoryService.create(req);
@@ -109,7 +109,7 @@ class CategoryServiceImplTest {
     void create_duplicateName_throwsBusinessException() {
         CategoryRequest req = new CategoryRequest();
         req.setName("Sneaker");
-        when(categoryRepository.existsByNameIgnoreCaseAndIsDeletedFalse("Sneaker")).thenReturn(true);
+        when(categoryRepository.existsByNameIgnoreCase("Sneaker")).thenReturn(true);
 
         assertThatThrownBy(() -> categoryService.create(req))
                 .isInstanceOf(BusinessException.class)
@@ -125,7 +125,7 @@ class CategoryServiceImplTest {
         req.setDescription("Cập nhật");
 
         when(categoryRepository.findByIdAndIsDeletedFalse(1L)).thenReturn(Optional.of(existing));
-        when(categoryRepository.existsByNameIgnoreCaseAndIdNotAndIsDeletedFalse("Sneaker Cổ Thấp", 1L)).thenReturn(false);
+        when(categoryRepository.existsByNameIgnoreCaseAndIdNot("Sneaker Cổ Thấp", 1L)).thenReturn(false);
         when(categoryRepository.save(any(Category.class))).thenAnswer(inv -> inv.getArgument(0));
 
         Category updated = categoryService.update(1L, req);

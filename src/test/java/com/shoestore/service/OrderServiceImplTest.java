@@ -66,7 +66,7 @@ class OrderServiceImplTest {
         OrderRequest req = buildOrderRequest(List.of(new OrderItemRequest(1L, 2)));
 
         when(userRepository.findByUsernameAndIsDeletedFalse("staff")).thenReturn(Optional.of(staff));
-        when(variantRepository.findByIdAndIsDeletedFalse(1L)).thenReturn(Optional.of(v));
+        when(variantRepository.findForStockUpdate(1L)).thenReturn(Optional.of(v));
         when(orderRepository.save(any(Order.class))).thenAnswer(inv -> {
             Order o = inv.getArgument(0);
             o.setId(100L);
@@ -94,7 +94,7 @@ class OrderServiceImplTest {
         ));
 
         when(userRepository.findByUsernameAndIsDeletedFalse("admin")).thenReturn(Optional.empty());
-        when(variantRepository.findByIdAndIsDeletedFalse(1L)).thenReturn(Optional.of(v));
+        when(variantRepository.findForStockUpdate(1L)).thenReturn(Optional.of(v));
         when(orderRepository.save(any(Order.class))).thenAnswer(inv -> {
             Order o = inv.getArgument(0);
             o.setId(101L);
@@ -148,7 +148,7 @@ class OrderServiceImplTest {
     void create_missingVariant_throwsResourceNotFound() {
         OrderRequest req = buildOrderRequest(List.of(new OrderItemRequest(999L, 1)));
         when(userRepository.findByUsernameAndIsDeletedFalse("admin")).thenReturn(Optional.empty());
-        when(variantRepository.findByIdAndIsDeletedFalse(999L)).thenReturn(Optional.empty());
+        when(variantRepository.findForStockUpdate(999L)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> orderService.create(req, "admin"))
                 .isInstanceOf(ResourceNotFoundException.class);
@@ -160,7 +160,7 @@ class OrderServiceImplTest {
         ProductVariant v = sampleVariant(1L, 5, 2000000);
         OrderRequest req = buildOrderRequest(List.of(new OrderItemRequest(1L, 99)));
         when(userRepository.findByUsernameAndIsDeletedFalse("admin")).thenReturn(Optional.empty());
-        when(variantRepository.findByIdAndIsDeletedFalse(1L)).thenReturn(Optional.of(v));
+        when(variantRepository.findForStockUpdate(1L)).thenReturn(Optional.of(v));
 
         assertThatThrownBy(() -> orderService.create(req, "admin"))
                 .isInstanceOf(BusinessException.class)
@@ -178,7 +178,7 @@ class OrderServiceImplTest {
                 new OrderItemRequest(1L, 2)
         ));
         when(userRepository.findByUsernameAndIsDeletedFalse("admin")).thenReturn(Optional.empty());
-        when(variantRepository.findByIdAndIsDeletedFalse(1L)).thenReturn(Optional.of(v));
+        when(variantRepository.findForStockUpdate(1L)).thenReturn(Optional.of(v));
 
         assertThatThrownBy(() -> orderService.create(req, "admin"))
                 .isInstanceOf(BusinessException.class)
@@ -206,7 +206,7 @@ class OrderServiceImplTest {
     void updateCustomerInfo_pendingOrder_updatesSuccessfully() {
         Order order = Order.builder().id(1L).status(OrderStatus.PENDING).customerName("Old").customerPhone("01").shippingAddress("Old").build();
         OrderRequest req = buildOrderRequest(List.of());
-        when(orderRepository.findByIdAndIsDeletedFalse(1L)).thenReturn(Optional.of(order));
+        when(orderRepository.findForUpdate(1L)).thenReturn(Optional.of(order));
 
         orderService.updateCustomerInfo(1L, req);
 
@@ -220,8 +220,8 @@ class OrderServiceImplTest {
         Order completed = Order.builder().id(1L).status(OrderStatus.COMPLETED).build();
         Order cancelled = Order.builder().id(2L).status(OrderStatus.CANCELLED).build();
         OrderRequest req = buildOrderRequest(List.of());
-        when(orderRepository.findByIdAndIsDeletedFalse(1L)).thenReturn(Optional.of(completed));
-        when(orderRepository.findByIdAndIsDeletedFalse(2L)).thenReturn(Optional.of(cancelled));
+        when(orderRepository.findForUpdate(1L)).thenReturn(Optional.of(completed));
+        when(orderRepository.findForUpdate(2L)).thenReturn(Optional.of(cancelled));
 
         assertThatThrownBy(() -> orderService.updateCustomerInfo(1L, req)).isInstanceOf(BusinessException.class);
         assertThatThrownBy(() -> orderService.updateCustomerInfo(2L, req)).isInstanceOf(BusinessException.class);
@@ -233,7 +233,7 @@ class OrderServiceImplTest {
         ProductVariant v = sampleVariant(1L, 20, 2000000);
         Order order = Order.builder().id(1L).status(OrderStatus.PENDING).build();
         order.addOrderDetail(OrderDetail.builder().productVariant(v).quantity(2).build());
-        when(orderRepository.findDetailById(1L)).thenReturn(Optional.of(order));
+        when(orderRepository.findForUpdate(1L)).thenReturn(Optional.of(order));
 
         orderService.updateStatus(1L, OrderStatus.CONFIRMED);
 
@@ -248,7 +248,9 @@ class OrderServiceImplTest {
         ProductVariant v = sampleVariant(1L, 23, 2650000);
         Order order = Order.builder().id(1L).status(OrderStatus.PENDING).build();
         order.addOrderDetail(OrderDetail.builder().productVariant(v).quantity(2).build());
-        when(orderRepository.findDetailById(1L)).thenReturn(Optional.of(order));
+        when(orderRepository.findForUpdate(1L)).thenReturn(Optional.of(order));
+
+        when(variantRepository.findForStockUpdate(1L)).thenReturn(Optional.of(v));
 
         orderService.updateStatus(1L, OrderStatus.CANCELLED);
 
@@ -262,8 +264,8 @@ class OrderServiceImplTest {
     void updateStatus_fromTerminalStates_throwsBusinessException() {
         Order cancelled = Order.builder().id(1L).status(OrderStatus.CANCELLED).build();
         Order completed = Order.builder().id(2L).status(OrderStatus.COMPLETED).build();
-        when(orderRepository.findDetailById(1L)).thenReturn(Optional.of(cancelled));
-        when(orderRepository.findDetailById(2L)).thenReturn(Optional.of(completed));
+        when(orderRepository.findForUpdate(1L)).thenReturn(Optional.of(cancelled));
+        when(orderRepository.findForUpdate(2L)).thenReturn(Optional.of(completed));
 
         assertThatThrownBy(() -> orderService.updateStatus(1L, OrderStatus.PENDING)).isInstanceOf(BusinessException.class);
         assertThatThrownBy(() -> orderService.updateStatus(2L, OrderStatus.CANCELLED)).isInstanceOf(BusinessException.class);
@@ -275,7 +277,9 @@ class OrderServiceImplTest {
         ProductVariant v = sampleVariant(1L, 10, 2000000);
         Order order = Order.builder().id(1L).status(OrderStatus.PENDING).build();
         order.addOrderDetail(OrderDetail.builder().productVariant(v).quantity(3).build());
-        when(orderRepository.findDetailById(1L)).thenReturn(Optional.of(order));
+        when(orderRepository.findForUpdate(1L)).thenReturn(Optional.of(order));
+
+        when(variantRepository.findForStockUpdate(1L)).thenReturn(Optional.of(v));
 
         orderService.softDelete(1L);
 
@@ -289,7 +293,7 @@ class OrderServiceImplTest {
         ProductVariant v = sampleVariant(1L, 10, 2000000);
         Order cancelled = Order.builder().id(1L).status(OrderStatus.CANCELLED).build();
         cancelled.addOrderDetail(OrderDetail.builder().productVariant(v).quantity(3).build());
-        when(orderRepository.findDetailById(1L)).thenReturn(Optional.of(cancelled));
+        when(orderRepository.findForUpdate(1L)).thenReturn(Optional.of(cancelled));
 
         orderService.softDelete(1L);
 

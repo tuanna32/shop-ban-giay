@@ -6,6 +6,7 @@ import com.shoestore.dto.response.OrderSummaryResponse;
 import com.shoestore.enums.OrderStatus;
 import com.shoestore.service.OrderService;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -59,11 +60,12 @@ public class OrderApiController {
 
     @PatchMapping("/{id}/status")
     public Map<String, String> updateStatus(@PathVariable Long id,
-                                            @RequestBody Map<String, String> body) {
-        OrderStatus newStatus = OrderStatus.valueOf(body.get("status"));
-        orderService.updateStatus(id, newStatus);
+                                            @Valid @RequestBody StatusUpdate request) {
+        orderService.updateStatus(id, request.status());
         return Map.of("message", "Cập nhật trạng thái đơn hàng thành công!");
     }
+
+    public record StatusUpdate(@NotNull(message = "Vui lòng chọn trạng thái") OrderStatus status) {}
 
     @DeleteMapping("/{id}")
     @PreAuthorize("hasRole('ADMIN')")

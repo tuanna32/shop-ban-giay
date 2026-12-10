@@ -49,7 +49,7 @@ public class CategoryServiceImpl implements CategoryService {
     @Transactional
     public Category create(CategoryRequest request) {
         String name = request.getName().trim();
-        if (categoryRepository.existsByNameIgnoreCaseAndIsDeletedFalse(name)) {
+        if (categoryRepository.existsByNameIgnoreCase(name)) {
             throw new BusinessException("Tên danh mục '" + name + "' đã tồn tại.");
         }
         Category category = Category.builder()
@@ -64,7 +64,7 @@ public class CategoryServiceImpl implements CategoryService {
     public Category update(Long id, CategoryRequest request) {
         Category category = findById(id);
         String name = request.getName().trim();
-        if (categoryRepository.existsByNameIgnoreCaseAndIdNotAndIsDeletedFalse(name, id)) {
+        if (categoryRepository.existsByNameIgnoreCaseAndIdNot(name, id)) {
             throw new BusinessException("Tên danh mục '" + name + "' đã tồn tại.");
         }
         category.setName(name);

@@ -19,9 +19,9 @@ public interface ProductRepository extends JpaRepository<Product, Long>, JpaSpec
             "WHERE p.id = :id AND p.isDeleted = false")
     Optional<Product> findDetailById(@Param("id") Long id);
 
-    boolean existsBySkuIgnoreCaseAndIsDeletedFalse(String sku);
+    boolean existsBySkuIgnoreCase(String sku);
 
-    boolean existsBySkuIgnoreCaseAndIdNotAndIsDeletedFalse(String sku, Long id);
+    boolean existsBySkuIgnoreCaseAndIdNot(String sku, Long id);
 
     long countByIsDeletedFalse();
 

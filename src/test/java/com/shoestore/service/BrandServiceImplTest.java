@@ -98,7 +98,7 @@ class BrandServiceImplTest {
         req.setName("  Asics  ");
         req.setDescription("Giày chạy bộ Nhật Bản");
 
-        when(brandRepository.existsByNameIgnoreCaseAndIsDeletedFalse("Asics")).thenReturn(false);
+        when(brandRepository.existsByNameIgnoreCase("Asics")).thenReturn(false);
         when(brandRepository.save(any(Brand.class))).thenAnswer(inv -> inv.getArgument(0));
 
         Brand created = brandService.create(req);
@@ -112,7 +112,7 @@ class BrandServiceImplTest {
     void create_duplicateName_throwsBusinessException() {
         BrandRequest req = new BrandRequest();
         req.setName("NIKE");
-        when(brandRepository.existsByNameIgnoreCaseAndIsDeletedFalse("NIKE")).thenReturn(true);
+        when(brandRepository.existsByNameIgnoreCase("NIKE")).thenReturn(true);
 
         assertThatThrownBy(() -> brandService.create(req))
                 .isInstanceOf(BusinessException.class)
@@ -127,7 +127,7 @@ class BrandServiceImplTest {
         req.setName("Adidas");
 
         when(brandRepository.findByIdAndIsDeletedFalse(1L)).thenReturn(Optional.of(existing));
-        when(brandRepository.existsByNameIgnoreCaseAndIdNotAndIsDeletedFalse("Adidas", 1L)).thenReturn(true);
+        when(brandRepository.existsByNameIgnoreCaseAndIdNot("Adidas", 1L)).thenReturn(true);
 
         assertThatThrownBy(() -> brandService.update(1L, req))
                 .isInstanceOf(BusinessException.class);

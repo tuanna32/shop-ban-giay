@@ -211,7 +211,7 @@ class ProductServiceImplTest {
         req.setInitialStock(10);
         req.setInitialPrice(BigDecimal.valueOf(2500000));
 
-        when(productRepository.existsBySkuIgnoreCaseAndIsDeletedFalse("NK-TEST-01")).thenReturn(false);
+        when(productRepository.existsBySkuIgnoreCase("NK-TEST-01")).thenReturn(false);
         when(brandRepository.findByIdAndIsDeletedFalse(1L)).thenReturn(Optional.of(Brand.builder().id(1L).name("Nike").build()));
         when(categoryRepository.findByIdAndIsDeletedFalse(1L)).thenReturn(Optional.of(Category.builder().id(1L).name("Sneaker").build()));
         when(productRepository.save(any(Product.class))).thenAnswer(inv -> {
@@ -235,7 +235,7 @@ class ProductServiceImplTest {
     void create_duplicateSku_throwsBusinessException() {
         ProductRequest req = new ProductRequest();
         req.setSku("nk-af1-001");
-        when(productRepository.existsBySkuIgnoreCaseAndIsDeletedFalse("NK-AF1-001")).thenReturn(true);
+        when(productRepository.existsBySkuIgnoreCase("NK-AF1-001")).thenReturn(true);
 
         assertThatThrownBy(() -> productService.create(req))
                 .isInstanceOf(BusinessException.class)
@@ -249,7 +249,7 @@ class ProductServiceImplTest {
         req.setSku("NK-NEW");
         req.setBrandId(99L);
         req.setCategoryId(1L);
-        when(productRepository.existsBySkuIgnoreCaseAndIsDeletedFalse("NK-NEW")).thenReturn(false);
+        when(productRepository.existsBySkuIgnoreCase("NK-NEW")).thenReturn(false);
         when(brandRepository.findByIdAndIsDeletedFalse(99L)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> productService.create(req))
@@ -264,7 +264,7 @@ class ProductServiceImplTest {
         req.setSku("NK-NEW");
         req.setBrandId(1L);
         req.setCategoryId(99L);
-        when(productRepository.existsBySkuIgnoreCaseAndIsDeletedFalse("NK-NEW")).thenReturn(false);
+        when(productRepository.existsBySkuIgnoreCase("NK-NEW")).thenReturn(false);
         when(brandRepository.findByIdAndIsDeletedFalse(1L)).thenReturn(Optional.of(Brand.builder().id(1L).build()));
         when(categoryRepository.findByIdAndIsDeletedFalse(99L)).thenReturn(Optional.empty());
 
@@ -280,7 +280,7 @@ class ProductServiceImplTest {
         ProductRequest req = new ProductRequest();
         req.setSku("AD-UB-001");
         when(productRepository.findByIdAndIsDeletedFalse(10L)).thenReturn(Optional.of(existing));
-        when(productRepository.existsBySkuIgnoreCaseAndIdNotAndIsDeletedFalse("AD-UB-001", 10L)).thenReturn(true);
+        when(productRepository.existsBySkuIgnoreCaseAndIdNot("AD-UB-001", 10L)).thenReturn(true);
 
         assertThatThrownBy(() -> productService.update(10L, req))
                 .isInstanceOf(BusinessException.class)
@@ -356,7 +356,7 @@ class ProductServiceImplTest {
         req.setStockQuantity(20);
         req.setPrice(BigDecimal.valueOf(1990000));
 
-        when(variantRepository.findByIdAndIsDeletedFalse(1L)).thenReturn(Optional.of(v));
+        when(variantRepository.findForStockUpdate(1L)).thenReturn(Optional.of(v));
         when(variantRepository.existsByProductIdAndSizeAndColorIgnoreCaseAndIdNotAndIsDeletedFalse(10L, "40", "Trắng", 1L)).thenReturn(false);
         when(productRepository.findDetailById(10L)).thenReturn(Optional.of(p));
 
@@ -373,7 +373,7 @@ class ProductServiceImplTest {
         ProductVariant v = ProductVariant.builder().id(1L).product(p).size("40").color("Trắng").stockQuantity(5).price(BigDecimal.valueOf(2600000)).build();
         p.getVariants().add(v);
 
-        when(variantRepository.findByIdAndIsDeletedFalse(1L)).thenReturn(Optional.of(v));
+        when(variantRepository.findForStockUpdate(1L)).thenReturn(Optional.of(v));
         when(productRepository.findDetailById(10L)).thenReturn(Optional.of(p));
 
         productService.softDeleteVariant(1L);

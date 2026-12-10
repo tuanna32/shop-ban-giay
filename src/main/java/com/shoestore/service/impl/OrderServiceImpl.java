@@ -29,7 +29,8 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
-import java.util.LinkedHashMap;
+import java.util.Comparator;
+import java.util.TreeMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -124,14 +125,17 @@ public class OrderServiceImpl implements OrderService {
         }
 
         // Gộp các dòng trùng productVariantId để kiểm tra tồn kho chính xác
-        Map<Long, Integer> mergedItems = new LinkedHashMap<>();
+        Map<Long, Integer> mergedItems = new TreeMap<>();
         for (OrderItemRequest item : request.getItems()) {
-            if (item.getProductVariantId() != null && item.getQuantity() != null && item.getQuantity() > 0) {
-                mergedItems.merge(item.getProductVariantId(), item.getQuantity(), Integer::sum);
+            if (item == null || item.getProductVariantId() == null
+                    || item.getQuantity() == null || item.getQuantity() <= 0) {
+                throw new BusinessException("Vui lòng chọn biến thể hợp lệ và nhập số lượng lớn hơn 0.");
             }
-        }
-        if (mergedItems.isEmpty()) {
-            throw new BusinessException("Vui lòng chọn ít nhất 1 biến thể sản phẩm hợp lệ.");
+            try {
+                mergedItems.merge(item.getProductVariantId(), item.getQuantity(), Math::addExact);
+            } catch (ArithmeticException ex) {
+                throw new BusinessException("Số lượng sản phẩm vượt quá giới hạn.");
+            }
         }
 
         User creator = userRepository.findByUsernameAndIsDeletedFalse(currentUsername).orElse(null);
@@ -150,7 +154,9 @@ public class OrderServiceImpl implements OrderService {
         BigDecimal totalAmount = BigDecimal.ZERO;
 
         for (Map.Entry<Long, Integer> entry : mergedItems.entrySet()) {
-            ProductVariant variant = variantRepository.findByIdAndIsDeletedFalse(entry.getKey())
+            ProductVariant variant = variantRepository.findForStockUpdate(entry.getKey())
+                    .filter(v -> !Boolean.TRUE.equals(v.getIsDeleted())
+                            && !Boolean.TRUE.equals(v.getProduct().getIsDeleted()))
                     .orElseThrow(() -> new ResourceNotFoundException("Biến thể sản phẩm không tồn tại (ID: " + entry.getKey() + ")."));
 
             int qty = entry.getValue();
@@ -185,7 +191,7 @@ public class OrderServiceImpl implements OrderService {
     @Override
     @Transactional
     public void updateCustomerInfo(Long id, OrderRequest request) {
-        Order order = orderRepository.findByIdAndIsDeletedFalse(id)
+        Order order = orderRepository.findForUpdate(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy đơn hàng ID: " + id));
         if (order.getStatus() == OrderStatus.COMPLETED || order.getStatus() == OrderStatus.CANCELLED) {
             throw new BusinessException("Không thể sửa đơn hàng đã hoàn thành hoặc đã hủy.");
@@ -200,7 +206,7 @@ public class OrderServiceImpl implements OrderService {
     @Override
     @Transactional
     public void updateStatus(Long id, OrderStatus newStatus) {
-        Order order = orderRepository.findDetailById(id)
+        Order order = orderRepository.findForUpdate(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy đơn hàng ID: " + id));
 
         OrderStatus currentStatus = order.getStatus();
@@ -216,11 +222,7 @@ public class OrderServiceImpl implements OrderService {
 
         // Hoàn lại tồn kho nếu hủy đơn
         if (newStatus == OrderStatus.CANCELLED) {
-            for (OrderDetail detail : order.getOrderDetails()) {
-                ProductVariant variant = detail.getProductVariant();
-                variant.setStockQuantity(variant.getStockQuantity() + detail.getQuantity());
-                variantRepository.save(variant);
-            }
+            restoreStock(order);
         }
 
         order.setStatus(newStatus);
@@ -230,20 +232,33 @@ public class OrderServiceImpl implements OrderService {
     @Override
     @Transactional
     public void softDelete(Long id) {
-        Order order = orderRepository.findDetailById(id)
+        Order order = orderRepository.findForUpdate(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy đơn hàng ID: " + id));
 
         // Hoàn lại kho nếu đơn chưa hủy và chưa hoàn thành
         if (order.getStatus() != OrderStatus.CANCELLED && order.getStatus() != OrderStatus.COMPLETED) {
-            for (OrderDetail detail : order.getOrderDetails()) {
-                ProductVariant variant = detail.getProductVariant();
-                variant.setStockQuantity(variant.getStockQuantity() + detail.getQuantity());
-                variantRepository.save(variant);
-            }
+            restoreStock(order);
         }
 
         order.setIsDeleted(true);
         orderRepository.save(order);
+    }
+
+    private void restoreStock(Order order) {
+        var details = order.getOrderDetails().stream()
+                .sorted(Comparator.comparing(item -> item.getProductVariant().getId()))
+                .toList();
+        for (OrderDetail detail : details) {
+            Long variantId = detail.getProductVariant().getId();
+            ProductVariant variant = variantRepository.findForStockUpdate(variantId)
+                    .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy biến thể ID: " + variantId));
+            try {
+                variant.setStockQuantity(Math.addExact(variant.getStockQuantity(), detail.getQuantity()));
+            } catch (ArithmeticException ex) {
+                throw new BusinessException("Không thể hoàn kho vì số lượng vượt quá giới hạn.");
+            }
+            variantRepository.save(variant);
+        }
     }
 
     private String generateOrderCode() {

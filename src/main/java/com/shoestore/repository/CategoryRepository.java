@@ -13,7 +13,7 @@ public interface CategoryRepository extends JpaRepository<Category, Long> {
     Page<Category> findByIsDeletedFalse(Pageable pageable);
     Page<Category> findByIsDeletedFalseAndNameContainingIgnoreCase(String name, Pageable pageable);
     Optional<Category> findByIdAndIsDeletedFalse(Long id);
-    boolean existsByNameIgnoreCaseAndIsDeletedFalse(String name);
-    boolean existsByNameIgnoreCaseAndIdNotAndIsDeletedFalse(String name, Long id);
+    boolean existsByNameIgnoreCase(String name);
+    boolean existsByNameIgnoreCaseAndIdNot(String name, Long id);
     long countByIsDeletedFalse();
 }

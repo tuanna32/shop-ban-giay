@@ -13,7 +13,7 @@ public interface BrandRepository extends JpaRepository<Brand, Long> {
     Page<Brand> findByIsDeletedFalse(Pageable pageable);
     Page<Brand> findByIsDeletedFalseAndNameContainingIgnoreCase(String name, Pageable pageable);
     Optional<Brand> findByIdAndIsDeletedFalse(Long id);
-    boolean existsByNameIgnoreCaseAndIsDeletedFalse(String name);
-    boolean existsByNameIgnoreCaseAndIdNotAndIsDeletedFalse(String name, Long id);
+    boolean existsByNameIgnoreCase(String name);
+    boolean existsByNameIgnoreCaseAndIdNot(String name, Long id);
     long countByIsDeletedFalse();
 }

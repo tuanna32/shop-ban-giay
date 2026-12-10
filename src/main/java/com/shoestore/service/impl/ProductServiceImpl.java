@@ -158,7 +158,7 @@ public class ProductServiceImpl implements ProductService {
     @Transactional
     public Long create(ProductRequest request) {
         String sku = request.getSku().trim().toUpperCase();
-        if (productRepository.existsBySkuIgnoreCaseAndIsDeletedFalse(sku)) {
+        if (productRepository.existsBySkuIgnoreCase(sku)) {
             throw new BusinessException("Mã SKU '" + sku + "' đã tồn tại.");
         }
 
@@ -203,7 +203,7 @@ public class ProductServiceImpl implements ProductService {
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy sản phẩm ID: " + id));
 
         String sku = request.getSku().trim().toUpperCase();
-        if (productRepository.existsBySkuIgnoreCaseAndIdNotAndIsDeletedFalse(sku, id)) {
+        if (productRepository.existsBySkuIgnoreCaseAndIdNot(sku, id)) {
             throw new BusinessException("Mã SKU '" + sku + "' đã thuộc về sản phẩm khác.");
         }
 
@@ -248,6 +248,9 @@ public class ProductServiceImpl implements ProductService {
         String variantSku = StringUtils.hasText(request.getVariantSku())
                 ? request.getVariantSku().trim().toUpperCase()
                 : generateVariantSku(product.getSku(), size, color);
+        if (variantRepository.existsByVariantSkuIgnoreCase(variantSku)) {
+            throw new BusinessException("SKU biến thể đã được sử dụng.");
+        }
 
         ProductVariant variant = ProductVariant.builder()
                 .product(product)
@@ -283,7 +286,9 @@ public class ProductServiceImpl implements ProductService {
     @Override
     @Transactional
     public void updateVariant(Long variantId, ProductVariantRequest request) {
-        ProductVariant variant = variantRepository.findByIdAndIsDeletedFalse(variantId)
+        ProductVariant variant = variantRepository.findForStockUpdate(variantId)
+                .filter(v -> !Boolean.TRUE.equals(v.getIsDeleted())
+                        && !Boolean.TRUE.equals(v.getProduct().getIsDeleted()))
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy biến thể ID: " + variantId));
 
         Long productId = variant.getProduct().getId();
@@ -295,7 +300,11 @@ public class ProductServiceImpl implements ProductService {
         }
 
         if (StringUtils.hasText(request.getVariantSku())) {
-            variant.setVariantSku(request.getVariantSku().trim().toUpperCase());
+            String sku = request.getVariantSku().strip().toUpperCase(java.util.Locale.ROOT);
+            if (variantRepository.existsByVariantSkuIgnoreCaseAndIdNot(sku, variantId)) {
+                throw new BusinessException("SKU biến thể đã được sử dụng.");
+            }
+            variant.setVariantSku(sku);
         }
         variant.setSize(size);
         variant.setColor(color);
@@ -312,7 +321,9 @@ public class ProductServiceImpl implements ProductService {
     @Override
     @Transactional
     public void softDeleteVariant(Long variantId) {
-        ProductVariant variant = variantRepository.findByIdAndIsDeletedFalse(variantId)
+        ProductVariant variant = variantRepository.findForStockUpdate(variantId)
+                .filter(v -> !Boolean.TRUE.equals(v.getIsDeleted())
+                        && !Boolean.TRUE.equals(v.getProduct().getIsDeleted()))
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy biến thể ID: " + variantId));
         Long productId = variant.getProduct().getId();
         variant.setIsDeleted(true);
